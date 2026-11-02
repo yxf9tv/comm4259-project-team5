@@ -21,3 +21,7 @@ The raw files are in `data/raw/`. The column descriptions are in `data/DATA_DICT
 | `notebooks/` | Jupyter notebooks |
 | `src/` | Python scripts |
 | `reports/` | Reports and figures |
+
+## Team
+
+- Angela (@ang25x): project evaluation
