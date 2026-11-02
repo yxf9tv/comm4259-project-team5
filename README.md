@@ -26,3 +26,4 @@ The raw files are in `data/raw/`. The column descriptions are in `data/DATA_DICT
 
 - Angela (@ang25x): project evaluation
 - jeskjongstra (@jeskjongstra): dashboard
+- Braden Cruz (@yxf9tv): Dataset, README.md & Walkthrough Video
