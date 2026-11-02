@@ -43,3 +43,21 @@ One entry per Claude Code session. Add new entries at the end.
 - Added this entry on my branch, so it reaches `main` through pull request #1.
 
 **What I checked or decided myself:** I asked for the log to be pushed and for each Part 2 step. Claude Code named my branch after my GitHub username. Pull request #1 still needs a review and merge from a teammate.
+
+## 2026-11-02 (same session, continued) — jeskjongstra (@jeskjongstra)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Update our roles in the README team list.
+
+**What I asked:**
+1. Add the dashboard walkthrough video to my line and to Angela's line in `README.md`.
+2. Add this entry to the AI use log.
+
+**What Claude Code did:**
+- Added "walkthrough video of the dashboard" to my line and Angela's line under `## Team` in `README.md`.
+- Found that my editor had re-spaced the Folders table in `README.md`, and undid that so the commit changed only the Team lines.
+- Committed `README.md` on my branch (commit `0b259af`) and pushed it, which added it to pull request #1.
+- Added this entry on my branch.
+
+**What I checked or decided myself:** I chose the new roles and chose to commit only the Team lines. I still need to tell Angela that her line changed.
