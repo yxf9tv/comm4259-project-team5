@@ -28,3 +28,4 @@ The raw files are in `data/raw/`. The column descriptions are in `data/DATA_DICT
 - jeskjongstra (@jeskjongstra): dashboard & walkthrough video of the dashboard
 - Braden Cruz (@yxf9tv): Dataset & Notebook analysis
 - Ibrahim Sumer (@IbyIbrahim): memo
+- Lawson Mitchell (@var3kc): AI Usage and Verification
