@@ -82,3 +82,20 @@ One entry per Claude Code session. Add new entries at the end.
 - Created `data/PREPARATION_DECISIONS.md`. It holds the team's table word for word, the code settings, the results, and the open items.
 
 **What I checked or decided myself:** The team wrote every row of the decision table and chose the 2-class target and the row drops. The `lga` decision, the threshold, the cost matrix, and the redundant-columns row are still open for the team.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Test the model without features that are known only after an inspector's visit.
+
+**What I asked:**
+1. Run the model without the visit-only features.
+2. Add an option for them to the notebook and commit.
+
+**What Claude Code did:**
+- Ran two copies of the notebook. Without `quantity`, the random forest CV macro F1 was 0.7888. Without `quantity`, `water_quality` and `payment_type`, it was 0.7802. With all features, it was 0.8212.
+- Added `exclude_visit_only` (default `False`) and `VISIT_ONLY_FEATURES` to Section c, and checked that both settings reproduce the test results.
+- Added the results to `data/PREPARATION_DECISIONS.md`.
+
+**What I checked or decided myself:** The team still decides which features count as visit-only and whether to turn the option on.

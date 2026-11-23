@@ -43,6 +43,7 @@ The settings are in `PREP_OPTIONS` (notebook Section c). The rows are dropped be
 | `gps_height` = 0 → missing + flag | `'gps_height_zero': 'missing'` (added 2026-11-23; not yet a row in the table) |
 | Drop rows with missing `public_meeting`, `permit`, `scheme_management` | `'drop_missing_rows': [...]` |
 | `lga` | `'use_lga': True` until the team decides (see the test below) |
+| Features known only after a visit | `'exclude_visit_only': False` until the team decides. `True` removes `VISIT_ONLY_FEATURES` (`quantity`, `water_quality`, `payment_type`) |
 
 The flags come from `SimpleImputer(add_indicator=True)` in the model pipeline. The pipeline fits the median and the flags on the training folds only.
 
@@ -61,6 +62,19 @@ The flags come from `SimpleImputer(add_indicator=True)` in the model pipeline. T
 - Success criterion "macro F1 > 0.75" is met (0.8204). Part of the gain comes from merging the classes. With 3 classes and no row drops, the macro F1 was 0.6916.
 - Success criterion "recall > 0.85" is not met at threshold 0.50 (0.7511). The threshold sweep reaches 0.8853 at threshold 0.35, with 1,565 unnecessary dispatches instead of 621. The team chooses the threshold.
 
+## Test: features known only after a visit (run on 2026-11-23)
+
+Some features come from the inspector's visit. If an inspector has already visited, the status is already known, so these features cannot help choose which pumps to visit. The test removes them and keeps every other setting the same. `lga` is kept.
+
+| Variant | Features removed | Best model | CV macro F1 | Test macro F1 | Recall at 0.50 | Threshold for recall ≥ 0.85 | Unnecessary dispatches there |
+|---|---|---|---|---|---|---|---|
+| A (current) | none | Random forest | 0.8212 | 0.8204 | 0.7511 | 0.35 (recall 0.8853) | 1,565 |
+| B | `quantity` | Random forest | 0.7888 | 0.7843 | 0.7244 | 0.35 (recall 0.8775) | 1,971 |
+| C | `quantity`, `water_quality`, `payment_type` | Random forest | 0.7802 | 0.7808 | 0.6820 | 0.35 (recall 0.8570) | 1,802 |
+
+- Variant C still meets "macro F1 > 0.75" (0.7808). Recall ≥ 0.85 needs a threshold of 0.35 or lower.
+- The team decides which features are known before a visit. `amount_tsh`, `population` and `management` may also come from the visit. Confirm with the Ministry how each field is collected.
+
 ## Limits to report
 
 - The model was not trained on pumps with placeholder coordinates or with missing `public_meeting`, `permit` or `scheme_management`. These are 18.3% of the pumps. The model must not be used to score such pumps without a stated rule for them.
@@ -71,6 +85,7 @@ The flags come from `SimpleImputer(add_indicator=True)` in the model pipeline. T
 - The row for redundant columns is still TODO.
 - The `lga` decision: the table says drop, and the test above gives the evidence.
 - Add a row for `gps_height` = 0 to the table.
+- Decide `exclude_visit_only`, and confirm with the Ministry which fields are collected during a visit.
 - The `installer` and `funder` tests are not run yet.
 - Choose `CHOSEN_THRESHOLD`, `BASELINE_FP` and `COST_MATRIX`.
 - The proposal names 3 classes. Confirm the change to 2 classes with the professor.
@@ -79,3 +94,5 @@ The flags come from `SimpleImputer(add_indicator=True)` in the model pipeline. T
 
 - 2026-11-23: first record of the team's table.
 - 2026-11-23: code updated to match the table (2-class target, row drops, `population` and `gps_height` zero rules, `use_lga` option). Notebook run again; results above.
+- 2026-11-23: added the test of features known only after a visit (variants B and C). The notebook settings did not change.
+- 2026-11-23: added the `exclude_visit_only` option (default `False`). Checked: `True` gives CV macro F1 0.7802 (same as variant C), and `False` gives 0.8212 (same as variant A).
