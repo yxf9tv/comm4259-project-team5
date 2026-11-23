@@ -19,7 +19,7 @@ Each row points to the file that holds the evidence.
 |---|---|---|---|---|---|
 | B1 | Decision | Client | Tanzanian Ministry of Water and RUWASA | The team plans to present the project to the Tanzanian government | Notebook Section a |
 | B2 | Decision | Target | 2 classes: `functional` vs `needs crew` (= `functional needs repair` + `non functional`) | Both non-functional classes lead to the same action: send a crew | `PREPARATION_DECISIONS.md` |
-| B3 | Open | Professor approval of the change to 2 classes | The proposal (2026-10-16) named 3 classes | — | Findings, next steps |
+| B3 | Decision | Professor approval of the change to 2 classes | Approved (recorded 2026-11-23, as reported by Braden Cruz) | The proposal (2026-10-16) named 3 classes | Section a |
 | B4 | Decision | Positive class | A pump that needs a crew | Dispatch view | Section a |
 | B5 | Decision | Main business measure | Budget view: extra broken pumps found compared with a random choice, for the same number of visits | The Ministry cannot afford to inspect every pump | `EVALUATION_DECISIONS.md` |
 | B6 | Decision | Baseline for the cost and the "unnecessary dispatches" criteria | Inspect every pump | Simple and measurable. No data on the current process was available. | `EVALUATION_DECISIONS.md` |
@@ -98,12 +98,23 @@ Each row points to the file that holds the evidence.
 
 ## 6. Open items (2026-11-23)
 
-1. Professor approval of 2 classes (B3).
-2. Decide `lga` (D11) and the visit-only features (D12). Confirm with the Ministry which fields are collected before a visit.
-3. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
-4. Replace the weakest assumptions with RUWASA or Ministry figures: distance (C3d), technician pay (C3e), value of a person-day without water (C6c).
-5. Compare the ranking with real inspection records instead of a random choice (B7).
-6. Choose the threshold on CV predictions (C8). Test on later data (D18).
-7. Run the planned `installer` and `funder` tests (D13).
-8. Check sources 8–15 in the originals before the presentation.
-9. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+The team will contact the Tanzanian government only after the class presentation and the professor's approval.
+The open items are in two phases.
+
+### Phase 1: before the class presentation
+
+1. Decide `lga` (D11) and which version to present as the main one: with or without the visit-only features (D12). Both versions are reported.
+2. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
+3. Check sources 8–15 in the originals.
+4. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+
+### Phase 2: before contacting the Ministry (after the professor's approval)
+
+These items need Ministry or RUWASA data, or more work. Until they are done, the related assumptions stay in the limits of the findings.
+
+1. Confirm with the Ministry which fields are collected before a visit (D12).
+2. Replace the weakest assumptions with RUWASA or Ministry figures: distance (C3d), technician pay (C3e), value of a person-day without water (C6c).
+3. Compare the ranking with real inspection records instead of a random choice (B7).
+4. Retrain and test on current Ministry records (D18).
+5. Choose the threshold on CV predictions (C8).
+6. Run the planned `installer` and `funder` tests (D13).
