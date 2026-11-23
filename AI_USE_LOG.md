@@ -61,3 +61,61 @@ One entry per Claude Code session. Add new entries at the end.
 - Added this entry on my branch.
 
 **What I checked or decided myself:** I chose the new roles and chose to commit only the Team lines. I still need to tell Angela that her line changed.
+
+## 2026-11-23 — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Evidence and code for the Section c data preparation decisions in `notebooks/Project_Analysis.ipynb`.
+
+**What I asked:**
+1. What dropping rows with missing data would cost (rows, class mix, regions).
+2. Options for `construction_year`, latitude/longitude, `amount_tsh`, and the other table rows.
+3. What a 2-class target would change.
+4. Code changes to match the team's table, a test with and without `lga`, and a separate record of the decisions.
+
+**What Claude Code did:**
+- Computed evidence: rows lost per drop option, class mix, regions affected, and missing-data overlap. It found that `construction_year` = 0 covers all rows of 4 regions, and that placeholder coordinates occur only in Shinyanga and Mwanza.
+- Did not write the decision table. The team wrote it.
+- Changed `PREP_OPTIONS` and `prepare()`: 2-class target (`functional` / `needs crew`), dropped rows with placeholder coordinates or missing `public_meeting` / `permit` / `scheme_management` before the split, set `population` = 0 and `gps_height` = 0 to missing with a flag, and added a `use_lga` option.
+- Ran the notebook with and without `lga` (random forest CV macro F1 0.8212 vs 0.8206).
+- Created `data/PREPARATION_DECISIONS.md`. It holds the team's table word for word, the code settings, the results, and the open items.
+
+**What I checked or decided myself:** The team wrote every row of the decision table and chose the 2-class target and the row drops. The `lga` decision, the threshold, the cost matrix, and the redundant-columns row are still open for the team.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Test the model without features that are known only after an inspector's visit.
+
+**What I asked:**
+1. Run the model without the visit-only features.
+2. Add an option for them to the notebook and commit.
+
+**What Claude Code did:**
+- Ran two copies of the notebook. Without `quantity`, the random forest CV macro F1 was 0.7888. Without `quantity`, `water_quality` and `payment_type`, it was 0.7802. With all features, it was 0.8212.
+- Added `exclude_visit_only` (default `False`) and `VISIT_ONLY_FEATURES` to Section c, and checked that both settings reproduce the test results.
+- Added the results to `data/PREPARATION_DECISIONS.md`.
+
+**What I checked or decided myself:** The team still decides which features count as visit-only and whether to turn the option on.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Research for the cost matrix, the baseline and the threshold.
+
+**What I asked:**
+1. Research values for `COST_MATRIX` and `BASELINE_FP`.
+2. Whether the threshold should be 0.35, and how to justify 0.25.
+3. Store the sources and the decisions in the repository and in a markdown cell under the cost matrix.
+
+**What Claude Code did:**
+- Searched the web for repair costs, downtime and inspection practice. It found no per-visit crew cost for Tanzania, and it listed multi-country anchors with sources.
+- Created `reports/EVALUATION_DECISIONS.md` with the evidence, the sources, the threshold results and the limits.
+- Added a markdown cell "Evidence for the cost matrix" under `COST_MATRIX` in Section a.
+- Set `CHOSEN_THRESHOLD = 0.25` and `BASELINE_FP` (inspect every pump: 5,358 working pumps in the test set), and added a baseline cost to the expected-cost check. Re-ran the notebook: recall 0.9475, unnecessary visits 2,506 vs 5,358.
+- Did not set the `COST_MATRIX` values or write the findings section.
+
+**What I checked or decided myself:** The team chose the baseline (inspect every pump) and the threshold (0.25). The team still sets the `COST_MATRIX` values and the currency, and writes the findings.
