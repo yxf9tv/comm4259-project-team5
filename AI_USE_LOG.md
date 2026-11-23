@@ -61,3 +61,24 @@ One entry per Claude Code session. Add new entries at the end.
 - Added this entry on my branch.
 
 **What I checked or decided myself:** I chose the new roles and chose to commit only the Team lines. I still need to tell Angela that her line changed.
+
+## 2026-11-23 — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Evidence and code for the Section c data preparation decisions in `notebooks/Project_Analysis.ipynb`.
+
+**What I asked:**
+1. What dropping rows with missing data would cost (rows, class mix, regions).
+2. Options for `construction_year`, latitude/longitude, `amount_tsh`, and the other table rows.
+3. What a 2-class target would change.
+4. Code changes to match the team's table, a test with and without `lga`, and a separate record of the decisions.
+
+**What Claude Code did:**
+- Computed evidence: rows lost per drop option, class mix, regions affected, and missing-data overlap. It found that `construction_year` = 0 covers all rows of 4 regions, and that placeholder coordinates occur only in Shinyanga and Mwanza.
+- Did not write the decision table. The team wrote it.
+- Changed `PREP_OPTIONS` and `prepare()`: 2-class target (`functional` / `needs crew`), dropped rows with placeholder coordinates or missing `public_meeting` / `permit` / `scheme_management` before the split, set `population` = 0 and `gps_height` = 0 to missing with a flag, and added a `use_lga` option.
+- Ran the notebook with and without `lga` (random forest CV macro F1 0.8212 vs 0.8206).
+- Created `data/PREPARATION_DECISIONS.md`. It holds the team's table word for word, the code settings, the results, and the open items.
+
+**What I checked or decided myself:** The team wrote every row of the decision table and chose the 2-class target and the row drops. The `lga` decision, the threshold, the cost matrix, and the redundant-columns row are still open for the team.
