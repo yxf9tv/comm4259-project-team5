@@ -99,3 +99,23 @@ One entry per Claude Code session. Add new entries at the end.
 - Added the results to `data/PREPARATION_DECISIONS.md`.
 
 **What I checked or decided myself:** The team still decides which features count as visit-only and whether to turn the option on.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Research for the cost matrix, the baseline and the threshold.
+
+**What I asked:**
+1. Research values for `COST_MATRIX` and `BASELINE_FP`.
+2. Whether the threshold should be 0.35, and how to justify 0.25.
+3. Store the sources and the decisions in the repository and in a markdown cell under the cost matrix.
+
+**What Claude Code did:**
+- Searched the web for repair costs, downtime and inspection practice. It found no per-visit crew cost for Tanzania, and it listed multi-country anchors with sources.
+- Created `reports/EVALUATION_DECISIONS.md` with the evidence, the sources, the threshold results and the limits.
+- Added a markdown cell "Evidence for the cost matrix" under `COST_MATRIX` in Section a.
+- Set `CHOSEN_THRESHOLD = 0.25` and `BASELINE_FP` (inspect every pump: 5,358 working pumps in the test set), and added a baseline cost to the expected-cost check. Re-ran the notebook: recall 0.9475, unnecessary visits 2,506 vs 5,358.
+- Did not set the `COST_MATRIX` values or write the findings section.
+
+**What I checked or decided myself:** The team chose the baseline (inspect every pump) and the threshold (0.25). The team still sets the `COST_MATRIX` values and the currency, and writes the findings.
