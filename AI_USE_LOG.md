@@ -226,3 +226,15 @@ One entry per Claude Code session. Add new entries at the end.
 - Stated the rule for the 18.3% of pumps the model cannot score in `data/PREPARATION_DECISIONS.md`, and linked the register from `README.md`.
 
 **What I checked or decided myself:** I asked for the record. The open items in the register still need team decisions.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Split the open items into two phases.
+
+**What I asked:** The team will contact Tanzania only after the class presentation and the professor's approval, so most of the remaining to-do items can wait.
+
+**What Claude Code did:** Split the open items in `DECISIONS_AND_ASSUMPTIONS.md` and the next steps in the findings cell into "before the class presentation" and "before contacting the Ministry". It did not delete any item. The Ministry-dependent assumptions stay in the limits of the findings.
+
+**What I checked or decided myself:** I decided the timing: no contact with the Ministry before the professor's approval.

@@ -98,12 +98,24 @@ Each row points to the file that holds the evidence.
 
 ## 6. Open items (2026-11-23)
 
+The team will contact the Tanzanian government only after the class presentation and the professor's approval.
+The open items are in two phases.
+
+### Phase 1: before the class presentation
+
 1. Professor approval of 2 classes (B3).
-2. Decide `lga` (D11) and the visit-only features (D12). Confirm with the Ministry which fields are collected before a visit.
+2. Decide `lga` (D11) and which version to present as the main one: with or without the visit-only features (D12). Both versions are reported.
 3. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
-4. Replace the weakest assumptions with RUWASA or Ministry figures: distance (C3d), technician pay (C3e), value of a person-day without water (C6c).
-5. Compare the ranking with real inspection records instead of a random choice (B7).
-6. Choose the threshold on CV predictions (C8). Test on later data (D18).
-7. Run the planned `installer` and `funder` tests (D13).
-8. Check sources 8–15 in the originals before the presentation.
-9. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+4. Check sources 8–15 in the originals.
+5. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+
+### Phase 2: before contacting the Ministry (after the professor's approval)
+
+These items need Ministry or RUWASA data, or more work. Until they are done, the related assumptions stay in the limits of the findings.
+
+1. Confirm with the Ministry which fields are collected before a visit (D12).
+2. Replace the weakest assumptions with RUWASA or Ministry figures: distance (C3d), technician pay (C3e), value of a person-day without water (C6c).
+3. Compare the ranking with real inspection records instead of a random choice (B7).
+4. Retrain and test on current Ministry records (D18).
+5. Choose the threshold on CV predictions (C8).
+6. Run the planned `installer` and `funder` tests (D13).
