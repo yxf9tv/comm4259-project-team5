@@ -190,3 +190,23 @@ One entry per Claude Code session. Add new entries at the end.
 - Updated `reports/EVALUATION_DECISIONS.md` and re-ran the notebook with no errors.
 
 **What I checked or decided myself:** I chose the budget framing as the main result and asked for the labels to be removed from the notebook.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5), with one Claude Code research subagent
+
+**Purpose:** Build the trip cost from real parts, and run the budget view on all modelled pumps.
+
+**What I asked:**
+1. Whether scaling to all pumps changes the 80/20 split (it does not).
+2. Factor gas, wages and equipment into the trip cost, instead of the assumed USD 20.
+3. Do both and push.
+
+**What Claude Code did:**
+- A research subagent searched for Tanzanian fuel prices (EWURA), public wages and per diems, vehicle type, toolkit prices, the exchange rate and cross-checks (SNV and Whave, Uganda). It built a trip cost of USD 7 (low), 39 (central) and 268 (high), and marked which inputs were read on the source and which are assumptions. Distance (70 km) is the weakest input.
+- Explained that repair parts belong in `TP` and `FN` only, not in the trip cost.
+- Set `COST_MATRIX` to `TP` 101, `FP` 39, `FN` 326, `TN` 0. The expected-cost sweep then chose threshold 0.25 (saving USD 59,928, 9.3%, against inspecting every pump).
+- Added out-of-fold predictions for all 48,504 modelled pumps to the budget view. At a 40% budget, the model finds 7,681 more broken pumps than a random choice. The 80/20 split and the test metrics did not change.
+- Updated Section a, the evidence cell (trip cost table and sources 8–12), the findings and `reports/EVALUATION_DECISIONS.md` (sensitivity table, sources 8–15). Re-ran the notebook with no errors.
+
+**What I checked or decided myself:** I approved the researched trip cost and the threshold that follows from it. The team should replace the distance and technician pay with RUWASA figures if possible, and check sources 8–15 in the originals before the presentation.
