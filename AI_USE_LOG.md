@@ -119,3 +119,21 @@ One entry per Claude Code session. Add new entries at the end.
 - Did not set the `COST_MATRIX` values or write the findings section.
 
 **What I checked or decided myself:** The team chose the baseline (inspect every pump) and the threshold (0.25). The team still sets the `COST_MATRIX` values and the currency, and writes the findings.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Draft the "Findings and business translation" section (Section e).
+
+**Policy change:** The professor changed the course rule. AI may now be used anywhere in the project if the team is fully transparent about it. Before this change, the findings cell was marked "team, no AI", and Claude Code declined to write it.
+
+**What I asked:**
+1. Write the findings and business translation, and present the team as consultants.
+2. Give the text as markdown with the tables intact.
+
+**What Claude Code did:**
+- Drafted the findings section from the notebook results: macro F1 0.82, recall 0.9475 at threshold 0.25, 2,506 vs 5,358 unnecessary visits (53% fewer), the version without visit-only features, the limits and the next steps.
+- Removed the old TODO placeholder cell after I pasted the text into a new cell.
+
+**What I checked or decided myself:** I pasted the draft into the notebook. The cell is labeled "Drafted with Claude Code and reviewed by Team 5". The expected-cost row stays "Pending" until the team sets `COST_MATRIX`.
