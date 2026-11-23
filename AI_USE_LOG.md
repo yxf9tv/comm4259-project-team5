@@ -156,3 +156,17 @@ One entry per Claude Code session. Add new entries at the end.
 - Set `CHOSEN_THRESHOLD = 0.15`, updated the findings cell, the evidence cell and `reports/EVALUATION_DECISIONS.md` (with a sensitivity table), and re-ran the notebook. Result at 0.15: recall 0.9841, 3,651 vs 5,358 unnecessary visits (32% fewer), expected cost USD 444,671 vs 463,286. All four criteria met.
 
 **What I checked or decided myself:** I approved the cost values and the threshold 0.15. The team should replace the two assumptions with Ministry or RUWASA figures.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Update the Business Understanding section (Section a) to match the team's decisions.
+
+**What I asked:** Update the business write-up.
+
+**What Claude Code did:**
+- Rewrote Section a: the client (Ministry of Water / RUWASA), the 2-class objective, the change from the proposal, the success criteria adapted to 2 classes, the baseline (inspect every pump), the dispatch rule with threshold 0.15, and pointers to the cost evidence. It removed the outdated "TODO (team, no AI)" note in that section.
+- Put back the line "Drafted with Claude Code and reviewed by Team 5" at the top of the findings cell. The line was missing from the committed version.
+
+**What I checked or decided myself:** I approved the update. The professor must still approve the change from 3 classes to 2.
