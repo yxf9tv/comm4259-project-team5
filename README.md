@@ -22,6 +22,11 @@ The raw files are in `data/raw/`. The column descriptions are in `data/DATA_DICT
 | `src/` | Python scripts |
 | `reports/` | Reports and figures |
 
+## Decisions and assumptions
+
+Every decision and assumption behind the model is listed in `DECISIONS_AND_ASSUMPTIONS.md`.
+The details are in `data/PREPARATION_DECISIONS.md` and `reports/EVALUATION_DECISIONS.md`. AI use is in `AI_USE_LOG.md`.
+
 ## Team
 
 - Angela (@ang25x): project evaluation, project notebook & walkthrough video of the dashboard

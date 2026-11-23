@@ -119,3 +119,110 @@ One entry per Claude Code session. Add new entries at the end.
 - Did not set the `COST_MATRIX` values or write the findings section.
 
 **What I checked or decided myself:** The team chose the baseline (inspect every pump) and the threshold (0.25). The team still sets the `COST_MATRIX` values and the currency, and writes the findings.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Draft the "Findings and business translation" section (Section e).
+
+**Policy change:** The professor changed the course rule. AI may now be used anywhere in the project if the team is fully transparent about it. Before this change, the findings cell was marked "team, no AI", and Claude Code declined to write it.
+
+**What I asked:**
+1. Write the findings and business translation, and present the team as consultants.
+2. Give the text as markdown with the tables intact.
+
+**What Claude Code did:**
+- Drafted the findings section from the notebook results: macro F1 0.82, recall 0.9475 at threshold 0.25, 2,506 vs 5,358 unnecessary visits (53% fewer), the version without visit-only features, the limits and the next steps.
+- Removed the old TODO placeholder cell after I pasted the text into a new cell.
+
+**What I checked or decided myself:** I pasted the draft into the notebook. The cell is labeled "Drafted with Claude Code and reviewed by Team 5". The expected-cost row stays "Pending" until the team sets `COST_MATRIX`.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Set the cost matrix and the final threshold.
+
+**What I asked:**
+1. What numbers to use for the cost matrix.
+2. Go with the recommendation (threshold 0.15) and commit.
+
+**What Claude Code did:**
+- Proposed `COST_MATRIX` in USD: `TP` 82, `FP` 20, `FN` 307, `TN` 0. `FP` (USD 20 per trip) and the value of a person-day without water (USD 0.05) are its assumptions. The repair cost (USD 62) and the downtime (about 30 days, 150 people) come from the sources and the data.
+- Ran an expected-cost sweep for several person-day values. With the chosen costs, 0.15 had the lowest expected cost.
+- Found and corrected its own earlier error: it had said 0.25 is best when a miss costs "at least" 3 times a wasted visit. 0.25 is best only at exactly 3 times.
+- Fixed `TP` and `FP` in the notebook, which I had entered in swapped order (`TP` 20, `FP` 82).
+- Set `CHOSEN_THRESHOLD = 0.15`, updated the findings cell, the evidence cell and `reports/EVALUATION_DECISIONS.md` (with a sensitivity table), and re-ran the notebook. Result at 0.15: recall 0.9841, 3,651 vs 5,358 unnecessary visits (32% fewer), expected cost USD 444,671 vs 463,286. All four criteria met.
+
+**What I checked or decided myself:** I approved the cost values and the threshold 0.15. The team should replace the two assumptions with Ministry or RUWASA figures.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Update the Business Understanding section (Section a) to match the team's decisions.
+
+**What I asked:** Update the business write-up.
+
+**What Claude Code did:**
+- Rewrote Section a: the client (Ministry of Water / RUWASA), the 2-class objective, the change from the proposal, the success criteria adapted to 2 classes, the baseline (inspect every pump), the dispatch rule with threshold 0.15, and pointers to the cost evidence. It removed the outdated "TODO (team, no AI)" note in that section.
+- Put back the line "Drafted with Claude Code and reviewed by Team 5" at the top of the findings cell. The line was missing from the committed version.
+
+**What I checked or decided myself:** I approved the update. The professor must still approve the change from 3 classes to 2.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Add the budget view and reframe the business result.
+
+**What I asked:**
+1. Why the saving is only about USD 18,600, and how a higher threshold changes things.
+2. Add the budget table, add it to the business write-up, and push.
+3. Remove the "with Claude Code" labels from the notebook cells. This log stays the full record of AI use.
+
+**What Claude Code did:**
+- Explained that repairs are most of the cost and that a perfect model could save only USD 107,160. Showed that higher thresholds raise the expected cost (0.25: USD 457,546; 0.50: USD 611,771).
+- Added a budget view cell to Section e: rank pumps by P(needs crew), visit the top 25%, 40% or 50%, and compare with a random choice. At 40%, the model finds 1,525 more broken pumps (about 6.9 million person-days restored).
+- Added the budget question to Section a and made it the main result in the findings. Added the limit that random choice is an upper-bound stand-in for the ad hoc process.
+- Removed the four "Claude Code" labels from the notebook cells (Section a, the cost matrix comment, the evidence cell and the findings cell).
+- Updated `reports/EVALUATION_DECISIONS.md` and re-ran the notebook with no errors.
+
+**What I checked or decided myself:** I chose the budget framing as the main result and asked for the labels to be removed from the notebook.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5), with one Claude Code research subagent
+
+**Purpose:** Build the trip cost from real parts, and run the budget view on all modelled pumps.
+
+**What I asked:**
+1. Whether scaling to all pumps changes the 80/20 split (it does not).
+2. Factor gas, wages and equipment into the trip cost, instead of the assumed USD 20.
+3. Do both and push.
+
+**What Claude Code did:**
+- A research subagent searched for Tanzanian fuel prices (EWURA), public wages and per diems, vehicle type, toolkit prices, the exchange rate and cross-checks (SNV and Whave, Uganda). It built a trip cost of USD 7 (low), 39 (central) and 268 (high), and marked which inputs were read on the source and which are assumptions. Distance (70 km) is the weakest input.
+- Explained that repair parts belong in `TP` and `FN` only, not in the trip cost.
+- Set `COST_MATRIX` to `TP` 101, `FP` 39, `FN` 326, `TN` 0. The expected-cost sweep then chose threshold 0.25 (saving USD 59,928, 9.3%, against inspecting every pump).
+- Added out-of-fold predictions for all 48,504 modelled pumps to the budget view. At a 40% budget, the model finds 7,681 more broken pumps than a random choice. The 80/20 split and the test metrics did not change.
+- Updated Section a, the evidence cell (trip cost table and sources 8–12), the findings and `reports/EVALUATION_DECISIONS.md` (sensitivity table, sources 8–15). Re-ran the notebook with no errors.
+
+**What I checked or decided myself:** I approved the researched trip cost and the threshold that follows from it. The team should replace the distance and technician pay with RUWASA figures if possible, and check sources 8–15 in the originals before the presentation.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Make sure every decision and assumption is recorded.
+
+**What I asked:** Make sure all of the decisions and assumptions are recorded.
+
+**What Claude Code did:**
+- Checked the notebook code (`PREP_OPTIONS`, `DROP_COLUMNS`, the model grids and the best settings, the cost matrix, the threshold, the budget view) and the decision files.
+- Created `DECISIONS_AND_ASSUMPTIONS.md`: one register with 53 items in business framing, data preparation, modelling, and costs and threshold. Each item is marked as a decision, an assumption, sourced or open, with its basis and the file that holds the detail. It also lists which results depend on which assumptions, and the open items.
+- Recorded items that were only in the code before: the model settings, the split and seed, the missing-value handling, the budget levels, the 30-day downtime choice, and the unsourced USD 0.05 value per person-day.
+- Stated the rule for the 18.3% of pumps the model cannot score in `data/PREPARATION_DECISIONS.md`, and linked the register from `README.md`.
+
+**What I checked or decided myself:** I asked for the record. The open items in the register still need team decisions.
