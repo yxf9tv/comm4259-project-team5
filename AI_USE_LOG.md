@@ -210,3 +210,19 @@ One entry per Claude Code session. Add new entries at the end.
 - Updated Section a, the evidence cell (trip cost table and sources 8–12), the findings and `reports/EVALUATION_DECISIONS.md` (sensitivity table, sources 8–15). Re-ran the notebook with no errors.
 
 **What I checked or decided myself:** I approved the researched trip cost and the threshold that follows from it. The team should replace the distance and technician pay with RUWASA figures if possible, and check sources 8–15 in the originals before the presentation.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Make sure every decision and assumption is recorded.
+
+**What I asked:** Make sure all of the decisions and assumptions are recorded.
+
+**What Claude Code did:**
+- Checked the notebook code (`PREP_OPTIONS`, `DROP_COLUMNS`, the model grids and the best settings, the cost matrix, the threshold, the budget view) and the decision files.
+- Created `DECISIONS_AND_ASSUMPTIONS.md`: one register with 53 items in business framing, data preparation, modelling, and costs and threshold. Each item is marked as a decision, an assumption, sourced or open, with its basis and the file that holds the detail. It also lists which results depend on which assumptions, and the open items.
+- Recorded items that were only in the code before: the model settings, the split and seed, the missing-value handling, the budget levels, the 30-day downtime choice, and the unsourced USD 0.05 value per person-day.
+- Stated the rule for the 18.3% of pumps the model cannot score in `data/PREPARATION_DECISIONS.md`, and linked the register from `README.md`.
+
+**What I checked or decided myself:** I asked for the record. The open items in the register still need team decisions.

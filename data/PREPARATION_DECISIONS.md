@@ -77,7 +77,7 @@ Some features come from the inspector's visit. If an inspector has already visit
 
 ## Limits to report
 
-- The model was not trained on pumps with placeholder coordinates or with missing `public_meeting`, `permit` or `scheme_management`. These are 18.3% of the pumps. The model must not be used to score such pumps without a stated rule for them.
+- The model was not trained on pumps with placeholder coordinates or with missing `public_meeting`, `permit` or `scheme_management`. These are 18.3% of the pumps. Rule (decided 2026-11-23): do not score these pumps with the model. Inspect them under the current process.
 - The placeholder-coordinate rows come only from Shinyanga and Mwanza.
 
 ## Open items (2026-11-23)
@@ -96,3 +96,4 @@ Some features come from the inspector's visit. If an inspector has already visit
 - 2026-11-23: code updated to match the table (2-class target, row drops, `population` and `gps_height` zero rules, `use_lga` option). Notebook run again; results above.
 - 2026-11-23: added the test of features known only after a visit (variants B and C). The notebook settings did not change.
 - 2026-11-23: added the `exclude_visit_only` option (default `False`). Checked: `True` gives CV macro F1 0.7802 (same as variant C), and `False` gives 0.8212 (same as variant A).
+- 2026-11-23: stated the rule for the 18.3% of pumps the model cannot score. All decisions and assumptions are now also listed in `../DECISIONS_AND_ASSUMPTIONS.md`.
