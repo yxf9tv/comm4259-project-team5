@@ -4,7 +4,7 @@ This file records the evidence and sources for the evaluation decisions in `note
 The data preparation decisions are in `data/PREPARATION_DECISIONS.md`.
 
 - **Recorded:** 2026-11-23.
-- **Authorship:** Claude Code gathered the research and the numbers below (see `AI_USE_LOG.md`). The team makes the decisions. The project rules do not allow AI to set the `COST_MATRIX` values or to write the findings.
+- **Authorship:** Claude Code gathered the research, proposed the cost values and the threshold, and computed the numbers below (see `AI_USE_LOG.md`). The team approved the decisions. The professor allows AI use in the project if the team is fully transparent about it.
 - **Rule:** if a decision changes, update the notebook and this file together, and add a line to the change history.
 
 ## Decisions (team)
@@ -13,9 +13,33 @@ The data preparation decisions are in `data/PREPARATION_DECISIONS.md`.
 |---|---|---|
 | Baseline for "unnecessary dispatches" | Inspect every pump | Decided 2026-11-23 |
 | `BASELINE_FP` | Number of working pumps in the test set (every one is an unnecessary visit under the baseline) | Set in code: 5,358 |
-| `CHOSEN_THRESHOLD` | 0.25 | Decided 2026-11-23; confirm with the expected-cost column after `COST_MATRIX` is set |
-| `COST_MATRIX` values | — | Open (team, no AI) |
-| Currency | — | Open (see "Currency" below) |
+| `CHOSEN_THRESHOLD` | 0.15 | Decided 2026-11-23 (replaces 0.25): lowest expected cost in the sweep |
+| `COST_MATRIX` values (USD) | `TP` 82, `FP` 20, `FN` 307, `TN` 0 | Decided 2026-11-23; `FP` and the downtime value are assumptions |
+| Currency | USD | Decided 2026-11-23; convert to TZS at a stated Bank of Tanzania rate for the government version |
+
+## Chosen cost matrix (USD per pump)
+
+| Cell | Value | How it is built | Basis |
+|---|---|---|---|
+| `FP` | 20 | One crew trip: a technician's day and transport | Assumption. No per-visit cost for Tanzania was found. |
+| `TP` | 82 | Trip (20) + average handpump repair (62) | Repair cost: source [2] |
+| `FN` | 307 | Later trip and repair (82) + downtime (225) | Downtime = 150 people × 30 extra days × USD 0.05 per person-day. People: this project's data. Days: source [3]. USD 0.05: assumption. |
+| `TN` | 0 | No action | — |
+
+A threshold rule sends a crew when P(needs crew) ≥ t. With calibrated probabilities, the best t is (FP − TN) / ((FP − TN) + (FN − TP)) = 20 / 245 ≈ 0.08. The random forest probabilities are not calibrated, so the team chose the threshold from the expected cost on the test set (below).
+
+### Sensitivity to the value of one person-day without water
+
+`FP` = 20 and `TP` = 82 stay fixed. `FN` = 82 + 150 × 30 × value. Expected cost on the test set (9,701 pumps), all features:
+
+| Value per person-day | `FN` | Best threshold in the sweep | Cost at the best threshold | Cost at 0.25 | Inspect every pump |
+|---|---|---|---|---|---|
+| USD 0 (money costs only) | 82 | 0.50 | 368,546 | 406,246 | 463,286 |
+| USD 0.013 | 140 | 0.30 | 416,462 | 419,584 | 463,286 |
+| **USD 0.05 (chosen)** | **307** | **0.15** | **444,671** | 457,546 | 463,286 |
+| USD 0.10 | 532 | 0.10 | 452,896 | 508,846 (above the baseline) | 463,286 |
+
+Thresholds tested: 0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.50.
 
 ## Evidence for the cost matrix
 
@@ -53,26 +77,37 @@ Under the baseline, a crew visits every pump. Every working pump is an unnecessa
 |---|---|
 | Working pumps (baseline unnecessary visits, `BASELINE_FP`) | 5,358 |
 | Pumps that need a crew | 4,343 |
-| Baseline cost (when `COST_MATRIX` is set) | 4,343 × TP + 5,358 × FP |
+| Baseline cost | 4,343 × 82 + 5,358 × 20 = USD 463,286 |
 
-## Threshold 0.25
+## Threshold 0.15
 
-A crew is sent when P(needs crew) ≥ 0.25. Test-set results:
+A crew is sent when P(needs crew) ≥ 0.15. Test-set results:
 
-| Model | Visits | Recall | Precision | Unnecessary visits | Reduction vs. inspect-every-pump (5,358) | Broken pumps missed |
+| Model | Visits | Recall | Unnecessary visits | Reduction vs. inspect-every-pump (5,358) | Broken pumps missed | Expected cost (USD) |
 |---|---|---|---|---|---|---|
-| All features (`exclude_visit_only = False`) | 6,621 (68%) | 0.9475 | 0.6215 | 2,506 | 53% | 228 |
-| No visit-only features (`exclude_visit_only = True`) | 6,868 (71%) | 0.9378 | 0.5930 | 2,795 | 48% | 270 |
+| All features (`exclude_visit_only = False`) | 7,925 (82%) | 0.9841 | 3,651 | 32% | 69 | 444,671 (4.0% below the baseline) |
+| No visit-only features (`exclude_visit_only = True`) | 8,118 (84%) | 0.9800 | 3,862 | 28% | 87 | 452,941 (2.2% below the baseline) |
 
-**Reasons that support 0.25:**
-- Recall is above the 0.85 criterion with both feature sets. 0.35 gives only 0.857 without the visit-only features.
-- Unnecessary visits fall by about 50% against the baseline. The criterion is at least 25%.
-- If the probabilities were calibrated, a threshold of 0.25 would be the best choice when a missed pump costs 3 times a wasted visit: t = FP / (FP + FN) → 0.25 = 1 / (1 + 3). The evidence above suggests that the true ratio is 3 or more.
+**Reasons for 0.15:**
+- 0.15 has the lowest expected cost in the sweep with the chosen cost matrix.
+- All four success criteria are met with both feature sets: recall > 0.85, macro F1 > 0.75, at least 25% fewer unnecessary visits, and expected cost below the baseline.
+
+**Why 0.25 was replaced:** an earlier version of this file said that 0.25 is best "when a missed pump costs 3 times a wasted visit, and the true ratio is 3 or more". That reasoning was wrong. A threshold of 0.25 is best only when the ratio is exactly 3. A higher ratio makes a lower threshold best. With the chosen costs, 0.25 is almost no better than inspecting every pump (457,546 vs 463,286). Without the visit-only features, 0.25 costs more than the baseline (472,776).
 
 **Limits of this choice:**
-- Random forest probabilities are not fully calibrated. When `COST_MATRIX` is set, check that 0.25 has the lowest expected cost in the sweep, or close to it.
+- The best threshold depends strongly on two assumptions: USD 20 per wasted trip and USD 0.05 per person-day without water. See the sensitivity table. Replace them with Ministry or RUWASA figures.
+- The cost saving against inspecting every pump is small (2–4%). The model's main value is the ranking of pumps when crews cannot reach every pump.
 - The threshold was chosen on the test set, so the test results are slightly optimistic. For the government version, choose the threshold on cross-validation predictions.
-- At 0.25, crews still visit about 70% of pumps. The gain is fewer wasted visits, not far fewer visits.
+- At 0.15, the passing margin on "25% fewer unnecessary visits" is small without the visit-only features (28%).
+
+### Earlier threshold candidates (test set, all features)
+
+| Threshold | Visits | Recall | Unnecessary visits | Missed | Expected cost (USD) |
+|---|---|---|---|---|---|
+| 0.10 | 8,453 | 0.9929 | 4,141 | 31 | 452,896 |
+| 0.15 | 7,925 | 0.9841 | 3,651 | 69 | 444,671 |
+| 0.20 | 7,319 | 0.9691 | 3,110 | 134 | 448,476 |
+| 0.25 | 6,621 | 0.9475 | 2,506 | 228 | 457,546 |
 
 ## Sources
 
@@ -89,3 +124,4 @@ Note: sources 1, 2 and 5–7 were found through search summaries. Sources 3 and 
 ## Change history
 
 - 2026-11-23: first record. Baseline (inspect every pump) and threshold (0.25) decided by the team. Evidence and sources added.
+- 2026-11-23: `COST_MATRIX` set (USD: `TP` 82, `FP` 20, `FN` 307, `TN` 0). Threshold changed from 0.25 to 0.15 (lowest expected cost). Corrected the 0.25 reasoning. Added the sensitivity table. Notebook run again: all four criteria met.

@@ -137,3 +137,22 @@ One entry per Claude Code session. Add new entries at the end.
 - Removed the old TODO placeholder cell after I pasted the text into a new cell.
 
 **What I checked or decided myself:** I pasted the draft into the notebook. The cell is labeled "Drafted with Claude Code and reviewed by Team 5". The expected-cost row stays "Pending" until the team sets `COST_MATRIX`.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Set the cost matrix and the final threshold.
+
+**What I asked:**
+1. What numbers to use for the cost matrix.
+2. Go with the recommendation (threshold 0.15) and commit.
+
+**What Claude Code did:**
+- Proposed `COST_MATRIX` in USD: `TP` 82, `FP` 20, `FN` 307, `TN` 0. `FP` (USD 20 per trip) and the value of a person-day without water (USD 0.05) are its assumptions. The repair cost (USD 62) and the downtime (about 30 days, 150 people) come from the sources and the data.
+- Ran an expected-cost sweep for several person-day values. With the chosen costs, 0.15 had the lowest expected cost.
+- Found and corrected its own earlier error: it had said 0.25 is best when a miss costs "at least" 3 times a wasted visit. 0.25 is best only at exactly 3 times.
+- Fixed `TP` and `FP` in the notebook, which I had entered in swapped order (`TP` 20, `FP` 82).
+- Set `CHOSEN_THRESHOLD = 0.15`, updated the findings cell, the evidence cell and `reports/EVALUATION_DECISIONS.md` (with a sensitivity table), and re-ran the notebook. Result at 0.15: recall 0.9841, 3,651 vs 5,358 unnecessary visits (32% fewer), expected cost USD 444,671 vs 463,286. All four criteria met.
+
+**What I checked or decided myself:** I approved the cost values and the threshold 0.15. The team should replace the two assumptions with Ministry or RUWASA figures.

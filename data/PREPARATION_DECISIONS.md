@@ -87,7 +87,7 @@ Some features come from the inspector's visit. If an inspector has already visit
 - Add a row for `gps_height` = 0 to the table.
 - Decide `exclude_visit_only`, and confirm with the Ministry which fields are collected during a visit.
 - The `installer` and `funder` tests are not run yet.
-- Choose `CHOSEN_THRESHOLD`, `BASELINE_FP` and `COST_MATRIX`.
+- ~~Choose `CHOSEN_THRESHOLD`, `BASELINE_FP` and `COST_MATRIX`.~~ Done 2026-11-23: see `reports/EVALUATION_DECISIONS.md`.
 - The proposal names 3 classes. Confirm the change to 2 classes with the professor.
 
 ## Change history
