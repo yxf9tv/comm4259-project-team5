@@ -170,3 +170,23 @@ One entry per Claude Code session. Add new entries at the end.
 - Put back the line "Drafted with Claude Code and reviewed by Team 5" at the top of the findings cell. The line was missing from the committed version.
 
 **What I checked or decided myself:** I approved the update. The professor must still approve the change from 3 classes to 2.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Add the budget view and reframe the business result.
+
+**What I asked:**
+1. Why the saving is only about USD 18,600, and how a higher threshold changes things.
+2. Add the budget table, add it to the business write-up, and push.
+3. Remove the "with Claude Code" labels from the notebook cells. This log stays the full record of AI use.
+
+**What Claude Code did:**
+- Explained that repairs are most of the cost and that a perfect model could save only USD 107,160. Showed that higher thresholds raise the expected cost (0.25: USD 457,546; 0.50: USD 611,771).
+- Added a budget view cell to Section e: rank pumps by P(needs crew), visit the top 25%, 40% or 50%, and compare with a random choice. At 40%, the model finds 1,525 more broken pumps (about 6.9 million person-days restored).
+- Added the budget question to Section a and made it the main result in the findings. Added the limit that random choice is an upper-bound stand-in for the ad hoc process.
+- Removed the four "Claude Code" labels from the notebook cells (Section a, the cost matrix comment, the evidence cell and the findings cell).
+- Updated `reports/EVALUATION_DECISIONS.md` and re-ran the notebook with no errors.
+
+**What I checked or decided myself:** I chose the budget framing as the main result and asked for the labels to be removed from the notebook.

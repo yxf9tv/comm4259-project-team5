@@ -100,6 +100,22 @@ A crew is sent when P(needs crew) ≥ 0.15. Test-set results:
 - The threshold was chosen on the test set, so the test results are slightly optimistic. For the government version, choose the threshold on cross-validation predictions.
 - At 0.15, the passing margin on "25% fewer unnecessary visits" is small without the visit-only features (28%).
 
+## Budget view (main business result)
+
+The Ministry cannot afford to inspect every pump, so inspect-every-pump is a weak baseline. Against it, the cost saving is small (USD 18,615), because repairs are most of the cost and every option pays for them. Even a perfect model could save only the wasted trips (5,358 × 20 = USD 107,160).
+
+The budget view asks: with a fixed number of visits, how many broken pumps do crews find? The model visits the pumps with the highest P(needs crew). The comparison is a random choice of the same size, which stands in for the current ad hoc process. Test set, all features (notebook Section e, budget view cell):
+
+| Budget (share of pumps) | Visits | Broken found: model | Broken found: random (expected) | Extra broken found | Person-days restored |
+|---|---|---|---|---|---|
+| 25% | 2,425 | 2,344 (54%) | 1,086 | +1,258 | 5,662,125 |
+| 40% | 3,880 | 3,262 (75%) | 1,737 | +1,525 | 6,861,600 |
+| 50% | 4,850 | 3,664 (84%) | 2,172 | +1,492 | 6,716,250 |
+
+- Person-days restored = extra broken found × 150 people × 30 days. Both numbers are assumptions (median population in the data; downtime from source [3]).
+- Ranking quality: AUC 0.91. Of the pumps scored below 0.15, 3.9% need a crew (45% of all pumps do).
+- **Limit:** the current ad hoc process probably does better than random. The extra pumps found are an upper bound. A fair comparison needs the Ministry's real inspection records.
+
 ### Earlier threshold candidates (test set, all features)
 
 | Threshold | Visits | Recall | Unnecessary visits | Missed | Expected cost (USD) |
@@ -125,3 +141,4 @@ Note: sources 1, 2 and 5–7 were found through search summaries. Sources 3 and 
 
 - 2026-11-23: first record. Baseline (inspect every pump) and threshold (0.25) decided by the team. Evidence and sources added.
 - 2026-11-23: `COST_MATRIX` set (USD: `TP` 82, `FP` 20, `FN` 307, `TN` 0). Threshold changed from 0.25 to 0.15 (lowest expected cost). Corrected the 0.25 reasoning. Added the sensitivity table. Notebook run again: all four criteria met.
+- 2026-11-23: added the budget view as the main business result (notebook Section e, Section a and the findings).
