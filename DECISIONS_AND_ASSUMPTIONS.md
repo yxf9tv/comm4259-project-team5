@@ -19,7 +19,7 @@ Each row points to the file that holds the evidence.
 |---|---|---|---|---|---|
 | B1 | Decision | Client | Tanzanian Ministry of Water and RUWASA | The team plans to present the project to the Tanzanian government | Notebook Section a |
 | B2 | Decision | Target | 2 classes: `functional` vs `needs crew` (= `functional needs repair` + `non functional`) | Both non-functional classes lead to the same action: send a crew | `PREPARATION_DECISIONS.md` |
-| B3 | Open | Professor approval of the change to 2 classes | The proposal (2026-10-16) named 3 classes | — | Findings, next steps |
+| B3 | Decision | Professor approval of the change to 2 classes | Approved (recorded 2026-11-23, as reported by Braden Cruz) | The proposal (2026-10-16) named 3 classes | Section a |
 | B4 | Decision | Positive class | A pump that needs a crew | Dispatch view | Section a |
 | B5 | Decision | Main business measure | Budget view: extra broken pumps found compared with a random choice, for the same number of visits | The Ministry cannot afford to inspect every pump | `EVALUATION_DECISIONS.md` |
 | B6 | Decision | Baseline for the cost and the "unnecessary dispatches" criteria | Inspect every pump | Simple and measurable. No data on the current process was available. | `EVALUATION_DECISIONS.md` |
@@ -103,11 +103,10 @@ The open items are in two phases.
 
 ### Phase 1: before the class presentation
 
-1. Professor approval of 2 classes (B3).
-2. Decide `lga` (D11) and which version to present as the main one: with or without the visit-only features (D12). Both versions are reported.
-3. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
-4. Check sources 8–15 in the originals.
-5. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+1. Decide `lga` (D11) and which version to present as the main one: with or without the visit-only features (D12). Both versions are reported.
+2. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
+3. Check sources 8–15 in the originals.
+4. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
 
 ### Phase 2: before contacting the Ministry (after the professor's approval)
 

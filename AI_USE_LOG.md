@@ -238,3 +238,15 @@ One entry per Claude Code session. Add new entries at the end.
 **What Claude Code did:** Split the open items in `DECISIONS_AND_ASSUMPTIONS.md` and the next steps in the findings cell into "before the class presentation" and "before contacting the Ministry". It did not delete any item. The Ministry-dependent assumptions stay in the limits of the findings.
 
 **What I checked or decided myself:** I decided the timing: no contact with the Ministry before the professor's approval.
+
+## 2026-11-23 (same session, continued) — Braden Cruz (@yxf9tv)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Purpose:** Record the professor's approval of the 2-class target.
+
+**What I asked:** I reported that the professor already approved collapsing the target to 2 classes.
+
+**What Claude Code did:** Marked the approval as done in `DECISIONS_AND_ASSUMPTIONS.md` (item B3), `data/PREPARATION_DECISIONS.md` and Section a. At my request, it removed the "Next steps" section from the findings cell. The open items stay in `DECISIONS_AND_ASSUMPTIONS.md`, section 6.
+
+**What I checked or decided myself:** The approval came from the professor. I reported it.
