@@ -492,17 +492,28 @@ ADABOOST_SAMME = ({"algorithm": "SAMME"}
 
 # ADAPT 6: the models and parameters your team compares, and the GridSearchCV values to try
 # Each model: (estimator builder, needs scaling, {parameter: (type, default, minimum, values for GridSearchCV)})
+# The type is int, float, INT_OR_NONE (a whole number, or None = no limit), or a tuple of allowed text choices.
+# The team's four models use the notebook's settings: the default is the notebook's best setting
+# (notebooks/Project_Analysis.ipynb, Section d), and the GridSearchCV values are the notebook's grid.
+INT_OR_NONE = "int or None"
 SPECS = {
-    "Random forest": (lambda p: RandomForestClassifier(n_estimators=200, class_weight="balanced_subsample",
-                                                       random_state=SEED, n_jobs=-1, **p), False,
-                      {"max_depth": (int, 20, 1, "20, 40"), "min_samples_leaf": (int, 1, 1, "1, 3")}),
+    "Random forest": (lambda p: RandomForestClassifier(n_estimators=200, random_state=SEED, n_jobs=-1, **p), False,
+                      {"max_depth": (INT_OR_NONE, 20, 1, "20, None"),
+                       "min_samples_leaf": (int, 1, 1, "1, 3"),
+                       "class_weight": (("None", "balanced_subsample"), "balanced_subsample", None,
+                                        "None, balanced_subsample")}),
     "Gradient boosting": (lambda p: HistGradientBoostingClassifier(max_iter=300, random_state=SEED, **p), False,
                           {"learning_rate": (float, 0.05, 0.0001, "0.05, 0.1"),
-                           "max_leaf_nodes": (int, 63, 2, "31, 63")}),
+                           "max_leaf_nodes": (int, 63, 2, "31, 63"),
+                           "class_weight": (("None", "balanced"), "None", None, "None, balanced")}),
     "Decision tree": (lambda p: DecisionTreeClassifier(random_state=SEED, **p), False,
-                      {"max_depth": (int, 20, 1, "10, 20"), "min_samples_leaf": (int, 10, 1, "1, 10")}),
+                      {"criterion": (("gini", "entropy"), "gini", None, "gini, entropy"),
+                       "max_depth": (INT_OR_NONE, None, 1, "10, 20, None"),
+                       "min_samples_leaf": (int, 10, 1, "1, 10"),
+                       "class_weight": (("None", "balanced"), "None", None, "None, balanced")}),
     "Logistic regression": (lambda p: LogisticRegression(max_iter=2000, random_state=SEED, **p), True,
-                            {"C": (float, 1.0, 0.0001, "0.1, 1, 10")}),
+                            {"C": (float, 1.0, 0.0001, "0.1, 1, 10"),
+                             "class_weight": (("None", "balanced"), "None", None, "None, balanced")}),
     "K-nearest neighbor": (lambda p: KNeighborsClassifier(**p), True,
                            {"n_neighbors": (int, 5, 1, "3, 5, 11")}),
     "Support vector machine": (lambda p: SVC(random_state=SEED, **p), True,
@@ -540,12 +551,20 @@ def parse_values(text, typ, minimum):
     parts = [v.strip() for v in text.split(",") if v.strip()]
     if not parts:
         raise ValueError("enter at least one value")
+    if isinstance(typ, tuple):                                   # text choices, for example None, balanced
+        wrong = [v for v in parts if v not in typ]
+        if wrong:
+            raise ValueError(f"'{wrong[0]}' is not valid; choose from {', '.join(typ)}")
+        return [None if v == "None" else v for v in parts]
     values = []
     for v in parts:
+        if typ == INT_OR_NONE and v == "None":
+            values.append(None)
+            continue
         try:
-            x = typ(v)
+            x = (int if typ == INT_OR_NONE else typ)(v)
         except ValueError:
-            kind = "whole numbers" if typ is int else "numbers"
+            kind = "numbers" if typ is float else "whole numbers"
             raise ValueError(f"'{v}' is not valid; enter {kind} separated by commas, for example 3, 5, 10")
         if x < minimum or (typ is float and minimum > 0 and x <= 0):
             raise ValueError(f"{v} is too small; values must be at least {minimum}")
@@ -605,10 +624,10 @@ with tab_model:
     st.session_state.signature = signature
 
     name = st.selectbox("Model", list(SPECS))
-    st.caption("Only the random forest defaults match the notebook's best model. The notebook also tunes "
-               "class_weight for logistic regression, the decision tree and gradient boosting, and tries "
-               "max_depth = None; this app cannot. Results are close to the notebook but not identical, "
-               "because the app one-hot encodes with get_dummies, and they change with the scikit-learn version.")
+    st.caption("For the team's four models (random forest, gradient boosting, decision tree, logistic "
+               "regression), the defaults are the notebook's best settings and the GridSearchCV values are the "
+               "notebook's grid. Results are close to the notebook but not identical, because the app one-hot "
+               "encodes with get_dummies, and they change with the scikit-learn version.")
     _, _, pspec = SPECS[name]
     use_grid = bool(pspec) and st.checkbox("Tune with GridSearchCV", value=False, key=f"grid_{name}")
     if not pspec:
@@ -618,6 +637,13 @@ with tab_model:
     for p, (typ, default, minimum, grid_default) in pspec.items():
         if use_grid:
             grid_text[p] = st.text_input(f"{p}: values to try, separated by commas", grid_default, key=f"{name}_{p}_grid")
+        elif isinstance(typ, tuple):
+            pick = st.selectbox(p, typ, index=typ.index(default), key=f"{name}_{p}")
+            params[p] = None if pick == "None" else pick
+        elif typ == INT_OR_NONE:
+            value = st.number_input(f"{p} (leave empty for None = no limit)", value=default, step=1,
+                                    min_value=minimum, key=f"{name}_{p}")
+            params[p] = None if value is None else int(value)
         elif typ is int:
             params[p] = int(st.number_input(p, value=default, step=1, min_value=minimum, key=f"{name}_{p}"))
         else:
