@@ -76,7 +76,6 @@ def class_colors(values, positive):
 st.set_page_config(page_title="Tanzanian Water Pumps Dashboard", layout="wide")
 # ADAPT 2: your project title and one sentence on the business question
 st.title("Tanzanian Water Pumps: Predicting Pump Functionality")
-st.caption("Example on the wine quality data. Your team's dashboard follows the same tabs.")
 
 tab_data, tab_eda, tab_prep, tab_model, tab_value = st.tabs(
     ["Tab 1: Data", "Tab 2: EDA", "Tab 3: Data Preparation", "Tab 4: Model Playground",
