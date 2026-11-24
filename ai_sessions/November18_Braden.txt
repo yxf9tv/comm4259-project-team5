@@ -1,0 +1,455 @@
+Claude Code session export
+Member: Braden Cruz
+From 2026-11-18T23:25:35.440Z to 2026-11-19T01:04:32.006Z (UTC)
+Format: user prompts, Claude Code replies, and one line per tool call. Tool outputs, internal reasoning, system context and subagent transcripts are left out. Local paths and email addresses are replaced with placeholders. Curse words in the member's prompts are replaced with '[word removed]' at the member's request.
+================================================================================
+
+>>> Braden Cruz (2026-11-18T23:25 UTC)
+I have to do this part for tanzanian water pump: 
+
+
+Milestone 2 has four parts, all added to the repository from Milestone 1.
+1. Dataset and Analysis Notebook
+Dataset. Complete data/DATA_DICTIONARY.md: every column used, with its meaning, data type,
+and source, and the target variable marked. Save the data after your preparation steps in
+data/prepared/.
+Notebook. notebooks/Project_Analysis.ipynb is where the analysis happens. It must run
+from top to bottom on a fresh kernel and is organized by CRISP-DM phase:
+a. Business Understanding: the objective, the success criteria, and the cost matrix (the
+cost or revenue associated with true/false positives/negatives).
+b. Data Understanding: summary statistics and data quality issues (e.g., missing
+values, noise, outliers).
+4
+c. Data Preparation: a decision table in the Assignment 2 format (the issue, your
+decision, the alternative you rejected, and the reason with evidence from the data).
+d. Modeling: at least two classification techniques, with the parameter settings you
+tried.
+e. Evaluation: performance on held-out data, and the results translated into the
+business success criteria through the cost matrix.
+These represent preliminary efforts, which may be improved upon before the final presentation.
+
+
+Full project context is attached
+[tool: Bash] List course folders and find water pump files
+[tool: Bash] Inspect the water pump project repo
+[tool: Bash] Read repo state, rules, README, data dictionary
+[tool: Bash] Check new remote commit, notebook, and environment
+[tool: AskUserQuestion]
+[tool: Bash] Search for the project proposal file
+
+<<< Claude Code
+Yes, the rule applies to your part. The notebook you own must contain three items the project marks as team-only:
+
+- **Business Understanding (a):** the cost matrix, which gives the cost or value of each TP, FP, FN, and TN.
+- **Data Preparation (c):** the decision table, which records each issue, your decision, the rejected alternative, and the reason.
+- **Evaluation (e):** the translation of the results into business terms, which is part of "the findings."
+
+The project PDF says: "The decision table, the cost matrix, the findings, and the README memo are the team's own analysis and writing. The AI may help with the code, not with these decisions." This means I can write all the code in the notebook. That includes the data dictionary checks, summary statistics, preparation code, the four models with their parameter grids, held-out evaluation, and a cost function that reads the matrix from one cell. You or the team supply the cost values, the decision-table choices, and the interpretation text. I mark those places as TODO cells.
+
+One more blocker: I can't find the proposal anywhere on your machine, so I don't know the target framing it defines.
+
+**Please paste the proposal's target definition and cost matrix, if it has one.** For example: "positive class = non functional + needs repair, FN costs $X, FP costs $Y." The proposal is an existing team decision, so I can put those values into code. If the proposal has no cost matrix, I'll leave that cell as a TODO.
+
+>>> Braden Cruz (2026-11-18T23:30 UTC)
+Here's the proposal. Tell me if you need anything else after
+
+<<< Claude Code
+The proposal answers the framing question. It sets a 3-class target, decision trees with Gini or entropy, stratified CV, recall above 85%, F1 above 0.75, and 25% fewer false dispatches. It gives no cost values, so the cost matrix stays a team TODO. Next I'll check the Assignment 2 decision-table format.
+[tool: Bash] Find the Assignment 2 decision table format
+[tool: Bash] Pull main, create braden branch, check tools
+
+<<< Claude Code
+Branch `braden` is set up and current. Next I'll check a few data details that the prep code depends on.
+[tool: Bash] Probe data details for prep code
+
+<<< Claude Code
+The data details are clear. Next I'll write a generator script that builds the notebook, then run the notebook top to bottom.
+[tool: Write] <scratch>
+[tool: Bash] Build and execute the notebook top to bottom
+
+<<< Claude Code
+The notebook runs in the background. In the meantime, I'll complete the data dictionary.
+[tool: Edit] <repo>/data/DATA_DICTIONARY.md
+[tool: Edit] <repo>/data/DATA_DICTIONARY.md
+[tool: Edit] <repo>/data/DATA_DICTIONARY.md
+[tool: Edit] <repo>/data/DATA_DICTIONARY.md
+
+<<< Claude Code
+I've updated the data dictionary. I'm waiting for the notebook run to finish before I check the numbers.
+[tool: Bash] Show notebook run time and cell outputs
+[tool: Edit] <scratch>
+[tool: Edit] <scratch>
+[tool: Bash] Rebuild, re-run notebook, check fixed outputs
+[tool: Edit] <scratch>
+[tool: Edit] <repo>/requirements.txt
+[tool: Bash] Rebuild and run the final notebook top to bottom
+
+<<< Claude Code
+The final run of the notebook is still going. A full run takes about 6.5 minutes, mostly for the grid search. Here is where the work stands.
+
+**Done, on branch `braden` (nothing committed):**
+- **New notebook**, [notebooks/Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb). It follows CRISP-DM order: Business Understanding, Data Understanding, Data Preparation, Modeling, Evaluation. The last full run finished with 0 errors.
+- **Prepared data**, `data/prepared/water_pumps_prepared.csv`: 59,400 rows × 24 columns.
+- **Data dictionary**, [data/DATA_DICTIONARY.md](data/DATA_DICTIONARY.md): every column used, with its type, source, meaning, and the preparation rule. The target is marked, and the prepared file is listed.
+- **Dashboard files**, `reports/model_comparison.csv` and `reports/test_predictions.csv`. I added these without being asked, so the dashboard can show numbers that come from the code.
+- **Requirements**, [requirements.txt](requirements.txt): I added `scikit-learn` and `matplotlib`.
+
+**Results from the run that finished.** The test set is the 20% held out, 11,880 rows:
+
+| Model | CV macro F1 | Test macro F1 | Test accuracy | Failing-pump recall |
+|---|---|---|---|---|
+| Random forest (best) | 0.6905 | 0.6916 | 0.7878 | 0.7808 |
+| Gradient boosting | 0.6769 | 0.6780 | 0.8044 | 0.7192 |
+| Decision tree | 0.6435 | 0.6528 | 0.7756 | 0.7185 |
+| Logistic regression | 0.5840 | 0.5876 | 0.6590 | 0.8121 |
+
+- **Recall above 0.85:** met at dispatch threshold 0.50 (0.8513, with 1,702 unnecessary dispatches).
+- **Macro F1 above 0.75:** not met (0.6916). The weak class is `functional needs repair`, with recall 0.52 and precision 0.38.
+
+**You or the team must write these yourselves (no AI).** Each one is a TODO cell in the notebook:
+1. **Cost matrix:** the TP, FP, FN, and TN costs. Expected cost stays blank until you set them.
+2. **Decision table:** I filled in the Issue column with 10 issues. You write the decision, the rejected alternative, and the evidence. Set `PREP_OPTIONS` to match your decisions. For now it uses the rules from the Milestone 1 data dictionary.
+3. **Dispatch threshold and baseline:** these are for the "25% fewer false positives" criterion.
+4. **Findings:** the text that interprets the results.
+
+**Decisions to confirm:**
+- **"Needs a crew" view:** to apply the cost matrix, I count `non functional` plus `functional needs repair` as "needs a crew."
+- **`installer`:** the proposal names it as a variable, but the data dictionary drops it. The option `use_installer` switches between the two.
+- **pandas version:** `requirements.txt` pins pandas 2.2.3, but I ran the notebook with pandas 3.0.5.
+
+I'll confirm when the final run finishes.
+[tool: Bash] Read the failed run output
+
+<<< Claude Code
+The notebook itself ran with 0 errors. The failure came from my check script, which read the output text the wrong way. I'll read the outputs again with a corrected script.
+[tool: Bash] Print final notebook outputs and git status
+
+<<< Claude Code
+The notebook is finished: the last run went through every cell on a fresh kernel with no errors. The results are the same in all three runs, so the numbers in my last message stand. I fixed the label, and the new table column shows "new column" for `pump_age`.
+
+Everything is on branch `braden`. I have not committed anything. When you want to commit, these are the commands. Your team rules say to add only the named files:
+
+```
+git add notebooks/Project_Analysis.ipynb data/DATA_DICTIONARY.md data/prepared/water_pumps_prepared.csv requirements.txt reports/model_comparison.csv reports/test_predictions.csv
+git commit -m "feat: add Milestone 2 analysis notebook, prepared data, and data dictionary"
+git push -u origin braden
+```
+
+The prepared CSV is 10 MB, which is well under GitHub's 100 MB limit.
+
+You still need to write the four TODO parts yourself, because the project rules don't allow AI for them:
+1. The cost matrix.
+2. The decision, alternative, and evidence columns of the decision table.
+3. The dispatch threshold and the baseline for "25% fewer false positives."
+4. The findings text.
+
+After you fill them in, run the notebook from top to bottom again. It takes about 6.5 minutes. The expected-cost column and the success checks then update by themselves.
+
+>>> Braden Cruz (2026-11-18T23:56 UTC)
+Ok I think I need to pull first
+
+<<< Claude Code
+Your team rule for pulling is: switch to `main`, pull, switch back to `braden`, then merge `main`. You have uncommitted changes, so first I'll fetch and check whether the incoming commits touch any of your files.
+
+```
+git fetch
+git log --oneline braden..origin/main
+git diff --stat braden origin/main
+```
+[tool: Bash] Fetch and list incoming changes on main
+
+<<< Claude Code
+You don't need to pull. `origin/main` has no new commits since I pulled at the start of this session, so `braden` is already up to date with it. Running the full pull-and-merge would change nothing.
+
+Your files are still uncommitted on `braden`. When you're ready, run the `git add`, `commit`, and `push` commands from my last message.
+
+>>> Braden Cruz (2026-11-18T23:58 UTC)
+so what do I have to fill out to be done?
+
+<<< Claude Code
+You have four things to fill in. Each one is marked **TODO (team, no AI)** in [Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb), so you can search the notebook for "TODO".
+
+**1. The cost matrix (section a, Business Understanding).**
+- Fill in the four values in the `COST_MATRIX` cell: TP, FP, FN, and TN, as the cost per waterpoint (for example, USD).
+- Use a negative number for a benefit.
+- In the markdown cell above it, give the source or reasoning for each number. Also confirm the "needs a crew" view.
+
+**2. The decision table (section c, Data Preparation).**
+- The table has 10 rows, and the Issue column is filled in. For each row, write your decision, the alternative you rejected, and the reason with evidence.
+- Take the evidence numbers from the "Data quality issues" output (section b) and from the evidence cell under the table.
+- Then set `PREP_OPTIONS` in the next cell to match your decisions. For example, set `use_installer` to `True` if you keep `installer`, as the proposal planned.
+
+**3. The threshold and the baseline (section e, "Success criteria check").**
+- `CHOSEN_THRESHOLD`: pick a threshold from the threshold-sweep table. With your costs set, the sweep shows the expected cost at each threshold.
+- `BASELINE_FP`: the number of unnecessary dispatches under current reactive maintenance. This is the baseline for the "25% fewer false positives" criterion.
+
+**4. Findings (the last cell of the notebook).** Write a short interpretation for the client. Say how well the best model works and which success criteria it meets or misses. Give the chosen threshold and its expected cost against the baseline, and the next steps.
+
+**When you finish all four, run the notebook from top to bottom** (Restart Kernel → Run All, about 6.5 minutes), then commit and push.
+
+**Two items to check with the team, because they may fall to you:**
+- **The AI use log:** add a row to `AI_USE_LOG.md` for this session, and export the session into `ai_sessions/`. This session counts because you used Claude Code for the notebook code.
+- **Verification (no AI):** the team must recompute three of the dashboard's numbers in the notebook, and at least one must come from the Model and Value tab. Ask whoever owns verification if they plan to put it in this notebook.
+
+>>> Braden Cruz (2026-11-18T23:59 UTC)
+How do I figure out the cost?
+
+<<< Claude Code
+I can't help you pick the cost values. The project PDF says the cost matrix is the team's own analysis: "The AI may help with the code, not with these decisions." That covers how you estimate the costs, not only the final numbers, so I won't suggest values, sources, or a method.
+
+Where to look:
+- **The course material.** Lecture 06 (Evaluation) in your Downloads folder covers cost matrices and expected value. The labs that used a cost matrix are worth a look too.
+- **Your proposal.** It already reasons about costs. It says an unnecessary dispatch costs "purely finances and resources," while a missed broken pump is "devastating on a humanitarian level." Your team decides how to turn that into numbers.
+- **Prof. Li or the TAs,** if you're unsure what level of support for the numbers they expect.
+
+How the notebook uses your numbers (code only):
+- **Formula:** expected cost = (TP count × TP cost) + (FP count × FP cost) + (FN count × FN cost) + (TN count × TN cost). The counts come from the test set at each threshold.
+- **Units and signs:** costs are positive numbers and benefits are negative. Use one unit for all four, for example USD per waterpoint.
+- **Choosing a threshold:** the sweep table then shows the expected cost at each threshold. The threshold with the lowest expected cost is a natural choice for `CHOSEN_THRESHOLD`, but that choice is also yours.
+- **Relative values matter most:** the size of the FN cost compared with the FP cost moves the best threshold. Absolute values only change the scale of the totals.
+
+>>> Braden Cruz (2026-11-19T00:00 UTC)
+So should TP, FP, and FN all be the same number?
+
+<<< Claude Code
+I can't tell you what the values should be, because that's the team's decision. Two facts can help you decide:
+
+- **The math:** if TP, FP, FN, and TN all have the same cost, every threshold gives the same expected cost. The total is then the cost times 11,880 test pumps, no matter what the model predicts. The cost matrix can only separate thresholds or models when the outcomes have different costs.
+- **Your own proposal:** it already describes the FP and FN outcomes differently. It calls an unnecessary dispatch a cost in "finances and resources," and a missed broken pump "devastating on a humanitarian level." Check that your numbers agree with what the team wrote there.
+
+Decide with your team how large each cost is and why, and write that reasoning in the markdown cell above `COST_MATRIX`.
+
+>>> Braden Cruz (2026-11-19T00:04 UTC)
+Did we already decide in the attribute table?
+[tool: Bash] Search the attribute table for cost or decision content
+
+<<< Claude Code
+No. The attribute table has no costs and no preparation decisions.
+
+[attribute_table.csv](attribute_table.csv) has 41 rows, one per column. Each row has the data type, description, null counts, and quality notes. The notes describe the problems but do not choose what to do about them. For example:
+- `amount_tsh`: "The PDF does not define zero as missing." Keeping `float64` is a storage type, not a cleaning decision.
+- `latitude`: "Suspected placeholders, not documented missing codes."
+- `population`: "The PDF does not define zero as missing."
+
+The only earlier decisions are in the Milestone 1 [DATA_DICTIONARY.md](data/DATA_DICTIONARY.md):
+- Treat `construction_year = 0` as missing.
+- Treat `longitude = 0` as a placeholder.
+- Drop the listed columns.
+
+`PREP_OPTIONS` already uses those decisions. The cost matrix and the other rows of the decision table are still open. You can use the attribute-table notes as evidence when you fill in the decision table.
+
+>>> Braden Cruz (2026-11-19T00:05 UTC)
+So I can fill it in using data_dictionary?
+
+<<< Claude Code
+Only for some rows. I also need to correct something: in my rewrite of [DATA_DICTIONARY.md](data/DATA_DICTIONARY.md), I added some Preparation rules that were my placeholder defaults, not team decisions. Don't copy those into the decision table as if the team decided them.
+
+**Rows the Milestone 1 dictionary already decided.** You can use these, but you still have to write the rejected alternative and the evidence:
+
+| Decision table row | Milestone 1 decision |
+|---|---|
+| `construction_year` = 0 | "treat 0 as missing" |
+| `longitude` / `latitude` placeholders | "treat as a placeholder" |
+| `date_recorded` / `construction_year` raw values | "Use to compute the waterpoint age" |
+| Redundant and constant columns | Drop them. The reasons are in the "Columns dropped" table |
+| High-cardinality text columns | Drop them, "Too many categories (1,896 to 37,399 distinct values)". This conflicts with the proposal, which lists `installer` |
+
+**Rows that are not decided yet.** In the dictionary, these come from my defaults. The team has to decide them:
+- `amount_tsh` = 0: I wrote "Kept as is."
+- `population` = 0: I wrote "Kept as is."
+- `gps_height` zeros: I wrote "Kept as is."
+- Missing `public_meeting`, `permit`, `scheme_management`: I wrote "missing becomes its own category."
+- `payment_type` `unknown`: I wrote "kept as a category."
+- Encoding and imputation: I wrote the note "median + missing flag, one-hot."
+- Class imbalance: the dictionary doesn't mention it.
+
+After the team decides these rows, update the dictionary's Preparation column and `PREP_OPTIONS` to match the decision table. If you want, I can mark my default entries in the dictionary as "TODO: team to confirm" now, so nobody takes them for decisions.
+
+>>> Braden Cruz (2026-11-19T00:06 UTC)
+You can't help on the table but you can put decisions in the data dictionary right?
+
+<<< Claude Code
+No. The rule covers the decisions themselves, not only the table. If I choose how to handle `amount_tsh` zeros and write the choice into the data dictionary, I have still made a team decision. The file it sits in doesn't change that.
+
+I can help in these ways:
+- **Document the columns.** Meanings, types, sources, counts, and the target, which is what the dictionary is for.
+- **Record your decisions.** When the team decides a row, tell me the decision, and I'll write it into the dictionary.
+- **Implement your decisions.** I can set `PREP_OPTIONS` or change the prep code to match, then run the notebook again.
+
+That also means my placeholder rules in the dictionary shouldn't stay as they are. Do you want me to mark those entries "TODO: team to confirm" now? The Milestone 1 decisions would stay as written.
+
+>>> Braden Cruz (2026-11-19T00:11 UTC)
+Create and analyze a correlation matrix for all of the columns with missing data and check the skew of population
+
+<<< Claude Code
+This is data-understanding code, so I can help with it. "Columns with missing data" covers two groups:
+- **Real missing values:** 8 columns, such as `permit` and `scheme_management`.
+- **Zeros that may stand for missing values:** `construction_year`, `longitude`, `amount_tsh`, `population`, and `gps_height`.
+
+I'll include both groups and label them. I'll correlate the missing-value indicators with each other and with the target. I'll run the code first, then add it to section b of the notebook.
+[tool: Bash] List notebook cells to find insert point
+
+<<< Claude Code
+Next I'll test the code in a scratch script before I add it to the notebook.
+[tool: Write] <scratch>
+[tool: Bash] Test the new cells against the notebook setup
+
+<<< Claude Code
+The code runs and gives clear results. I'll add the four cells to section b, after "Outliers", then run the full notebook top to bottom.
+[tool: Bash] Insert cells and run the full notebook
+
+<<< Claude Code
+The full run is going in the background and takes about 6.5 minutes. I'll confirm it when it ends.
+[tool: Bash] Read run result
+[tool: Bash] Confirm error count from run
+
+<<< Claude Code
+I added the correlation matrix and the skew check to section b of [Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb), right after "Outliers". I then ran the whole notebook top to bottom with no errors, and the model results did not change.
+
+The matrix covers 13 columns. Eight have real missing values, and five have zeros that may stand for missing values. Each column becomes a 0/1 indicator. The last column, `target_failing`, is 1 when the pump needs a crew.
+
+**Missing values tend to occur in the same rows:**
+
+| Pair | Correlation |
+|---|---|
+| `funder` null and `installer` null | 0.982 |
+| `construction_year` = 0 and `gps_height` = 0 | 0.933 |
+| `construction_year` = 0 and `population` = 0 | 0.926 |
+| `population` = 0 and `gps_height` = 0 | 0.909 |
+| `funder` or `installer` null and `permit` null | about 0.71 |
+| `amount_tsh` = 0 and the three zero columns above | 0.41 to 0.45 |
+
+- **Two groups of rows:** one group of rows is missing `funder`, `installer`, and often `permit`. Another group has zeros in `construction_year`, `gps_height`, and `population` at the same time. The zeros look like one recording gap across those fields, not three separate gaps.
+- **Link to the target:** only one indicator has a real relationship with pump status. Pumps with `amount_tsh` = 0 fail more often (r = 0.215). Every other indicator is between −0.002 and 0.05, which is almost no relationship.
+
+**Skew of `population`:**
+
+| Version | Rows | Skewness | Mean | Median |
+|---|---|---|---|---|
+| All rows | 59,400 | 12.66 | 179.9 | 25 |
+| Rows with population > 0 | 38,019 | 10.99 | 281.1 | 150 |
+| log(1 + population) of rows > 0 | 38,019 | −0.81 | 4.41 | 5.02 |
+
+- **Strong right skew:** above 1 counts as strong. Even without the zeros it stays near 11, because of large values up to 30,500.
+- **Log version:** the log turns it into a mild left skew.
+- **Possible placeholder:** 7,025 rows have a population of exactly 1. That could be another placeholder value, like the zeros.
+
+You can use these numbers as evidence in the decision table. What to do about the skew and the missing groups is still the team's decision.
+
+>>> Braden Cruz (2026-11-19T00:34 UTC)
+I wanted a matrix of features and how they correlate to the target to see if there were that important
+
+>>> Braden Cruz (2026-11-19T00:34 UTC)
+[Request interrupted by user]
+
+>>> Braden Cruz (2026-11-19T00:34 UTC)
+I also want a matrix of features and how they correlate to the target to see if there were that important
+
+<<< Claude Code
+Most features are categorical and the target has three classes, so ordinary Pearson correlation doesn't fit. I'll use **Cramér's V** for every feature, with the bias correction for features that have many categories, such as `lga` with 125. V runs from 0 (no association) to 1 (perfect association).
+
+- **Numeric features:** I split them into 10 quantile bins, and missing values get their own bin.
+- **Matrix layout:** one row per model feature. The columns are the 3-class target plus each class against the rest.
+- **Numeric direction:** I'll add a signed Pearson table for the numeric features against "needs a crew".
+[tool: Write] <scratch>
+[tool: Bash] Locate insert point and confirm cell indexes
+[tool: Bash] Test the target association code
+
+<<< Claude Code
+The code works. I'll add it at the end of section c, before Modeling, and run the full notebook.
+[tool: Bash] Insert cells and run the full notebook
+
+<<< Claude Code
+The full notebook is running (about 6.5 minutes). I'll report the results when it finishes.
+[tool: Bash] Confirm run result
+
+<<< Claude Code
+I added the feature-to-target matrix to [Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb), at the end of section c just before Modeling. It shows as a heat map and a table. The whole notebook ran top to bottom with no errors.
+
+**Association with the target (Cramér's V, 0 = none, 1 = perfect):**
+
+| Strength | Features (V for the 3-class status) |
+|---|---|
+| Strongest (≥ 0.25) | `quantity` 0.309, `lga` 0.308, `waterpoint_type` 0.250 |
+| Moderate (0.14–0.25) | `extraction_type_group` 0.247, `region` 0.200, `payment_type` 0.182, `pump_age` 0.174, `construction_year` 0.169, `source` 0.148, `latitude` 0.141, `longitude` 0.140 |
+| Weak (0.09–0.14) | `water_quality`, `management`, `scheme_management`, `amount_tsh`, `basin`, `gps_height`, `population` |
+| Very weak (< 0.08) | `recorded_month` 0.078, `public_meeting` 0.057, `recorded_year` 0.051, `permit` 0.029 |
+
+- **The pattern by class:** most features separate `non functional` from the rest much better than `functional needs repair`. For example, `quantity` has V = 0.432 for `non functional` and only 0.102 for needs repair. This matches the model results: needs repair is the hardest class, with recall 0.52.
+- **Exception:** `lga` and the location columns are about equally associated with all three classes. `lga` has V = 0.298 for needs repair, the highest of any feature.
+- **Direction for numeric features:** older pumps fail more often. `pump_age` has r = +0.288, and `construction_year` has r = −0.283. Higher-altitude pumps fail a little less (`gps_height` r = −0.113). All other numeric features are between −0.05 and +0.05.
+
+Two cautions before you use this to decide which features matter:
+1. **Association is not importance.** Each value looks at one feature alone. A weak feature can still help the model in combination with others. Strong features that overlap, such as `construction_year` and `pump_age`, add less together than each does alone. If you want, I can add permutation importance from the random forest, which measures what each feature adds to the model.
+2. **These values use all 59,400 rows.** That's fine for describing the data. If the team uses them to drop features, they should be computed on the training set only, to avoid leakage. The notebook says this in the markdown cell above the matrix.
+
+Which features to keep or drop is a decision-table choice for the team.
+
+>>> Braden Cruz (2026-11-19T01:01 UTC)
+Should we drop functional needs repair? Like what does that even mean?
+
+<<< Claude Code
+**What it means.** The source documentation, `Data Description.pdf` pages 5–6, defines it this way: "functional needs repair – the waterpoint is operational, but needs repairs." The pump still gives water, but something is wrong with it, so it may fail soon. The proposal describes it the same way: "functional but needing repairs."
+
+**Whether to drop it** is a framing decision for the team, so I won't recommend either way. These facts bear on it:
+
+- **The proposal commits to three classes.** It says the model predicts all three labels, and it plans stratified cross-validation "that includes the class 'Needs repair'." Dropping the class changes what you proposed, so check with Prof. Li first.
+- **"Drop" can mean two things:**
+  - *Drop the rows:* you remove 4,317 pumps (7.27%). Those pumps still exist in the field. A deployed model would still see them, and it would have to call each one functional or non functional.
+  - *Merge the class into another one:* you keep the rows and change the label, for example to "needs a crew" or "functional." The dispatch view in the notebook already counts needs repair as "needs a crew."
+- **What the data shows:** it is the hardest class to predict. Test recall is 0.52 and precision is 0.38 for the best model, and most features are only weakly associated with it (V ≈ 0.03–0.12). Macro F1 averages the three classes equally, so this class pulls the 0.69 down, against the 0.75 target.
+- **For the business problem:** if needs repair is merged into "functional," the model no longer flags pumps that still work but are about to fail. That is the preventive part of the proposal's objective.
+
+If the team decides to change the target, tell me the new framing. I'll update the code and run the notebook again.
+
+>>> Braden Cruz (2026-11-19T01:04 UTC)
+Let's figure out all of the questions I need to ask the team and then I'll raise it with them
+
+<<< Claude Code
+Written for: your teammates, as a list you can paste into the team chat or bring to a meeting.
+
+---
+
+**Milestone 2 notebook: decisions we need from the team (due 11/23)**
+
+The notebook runs from top to bottom. These decisions are open, and the project rules say we have to make them ourselves, without AI.
+
+**A. Target and success criteria**
+1. **`functional needs repair`:** keep 3 classes, merge it into another class, or drop it? It is our weakest class: recall 0.52, precision 0.38. The proposal promised 3 classes, so we should ask Prof. Li before we change this.
+2. **Macro F1:** our best model scores 0.69 against the 0.75 target. Do we keep the target and report the gap, or revise the target?
+3. **"Failing pumps" for the recall target:** do we agree it means non functional plus needs repair? Recall is 0.85 at threshold 0.50.
+
+**B. Cost matrix (Business Understanding)**
+4. What does each outcome cost: TP (crew sent to a broken pump), FP (crew sent to a working pump), FN (broken pump missed), TN? In what units, and from what source?
+5. What is the baseline for "current reactive maintenance"? We need its number of unnecessary dispatches for the "25% fewer FPs" target.
+6. How do we pick the dispatch threshold: lowest expected cost, recall of at least 0.85, or something else?
+
+**C. Data preparation (decision table)**
+7. **`amount_tsh` = 0 (70.10% of rows):** real zero or missing? It is the only missing indicator linked to failure (r = 0.215).
+8. **`population`:**
+   - Is 0 (35.99% of rows) a real value or missing? And is 1 (7,025 rows)?
+   - Should we log-transform it? Skewness is 12.66, and −0.81 after a log.
+9. **`gps_height`:** what about the zeros (34.41%) and the negatives (1,496 rows)? The zeros occur in the same rows as `construction_year` = 0 and `population` = 0 (r ≈ 0.91–0.93).
+10. **Milestone 1 rules:** do we confirm `construction_year` = 0 as missing and `longitude` = 0 as a placeholder?
+11. **Missing values in `public_meeting`, `permit`, and `scheme_management` (5–7% each):** treat missing as its own category, or fill with the most common value?
+12. **`payment_type` "unknown" (13.73%):** keep it as a category?
+13. **`installer`:** the proposal lists it, but the data dictionary drops it. Drop it, or group it into the top 20 plus "other"? And `funder`?
+14. **Class imbalance:** use class weights? The best random forest used `balanced_subsample`.
+15. **Weak features:** keep or drop `permit` (V = 0.03), `recorded_year` (0.05), and `public_meeting` (0.06)?
+16. **Model preprocessing:** do we confirm median imputation plus a missing flag for numeric columns, and one-hot encoding for categorical columns?
+
+**D. Modeling**
+17. **Models:** are four OK? We have logistic regression, decision tree, random forest, and gradient boosting. The proposal named decision trees with Gini or entropy, and we tried both.
+18. **Choosing the best model:** do we agree to pick it by cross-validation macro F1? That choice is currently the random forest.
+
+**E. Who does what**
+19. Who writes the decision table, the cost matrix reasoning, and the findings section?
+20. **Verification (no AI):** who recomputes three dashboard numbers, with at least one from the Model and Value tab? Does that go in this notebook?
+21. **Dashboard:** can it read `reports/model_comparison.csv` and `reports/test_predictions.csv` for the model tab and the threshold slider?
+22. **pandas version:** `requirements.txt` pins pandas 2.2.3, but the notebook was run with 3.0.5. Which version do we standardize on?
+23. **Merging my work:** who reviews the pull request that merges `braden` into `main`?
+24. **AI use log:** is everyone adding their sessions to `AI_USE_LOG.md` and exporting them to `ai_sessions/`?
+
+---
+
+Your own decision: the `PREP_OPTIONS` defaults that I wrote into `DATA_DICTIONARY.md` are still there. Mark them "TODO: team to confirm" before you share the repo, so the team doesn't read them as decisions already made. I can make that change if you want.

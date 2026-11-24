@@ -105,7 +105,7 @@ The open items are in two phases.
 
 1. ~~Decide `lga` (D11) and the main version (D12).~~ Done 2026-11-23: keep `lga`; the main version keeps the visit-only features.
 2. ~~Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).~~ Done 2026-11-23.
-3. Check sources 8–15 in the originals.
+3. ~~Check sources 8–15 in the originals.~~ Done: a team member checked them (reported by Braden Cruz, 2026-11-23).
 4. ~~The top cell of the notebook still says that the project rules do not allow AI.~~ Done 2026-11-23: it now points to `AI_USE_LOG.md`.
 
 ### Phase 2: before contacting the Ministry (after the professor's approval)
