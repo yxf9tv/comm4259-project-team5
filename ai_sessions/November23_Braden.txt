@@ -1,0 +1,2010 @@
+Claude Code session export
+Member: Braden Cruz
+From 2026-11-23T05:41:43.032Z to 2026-11-24T04:54:46.448Z (UTC)
+Format: user prompts, Claude Code replies, and one line per tool call. Tool outputs, internal reasoning, system context and subagent transcripts are left out. Local paths and email addresses are replaced with placeholders. Curse words in the member's prompts are replaced with '[word removed]' at the member's request.
+================================================================================
+
+>>> Braden Cruz (2026-11-23T05:41 UTC)
+Now that we've made some graphs and stuff we need to decide about part C. The professor said we can probably just drop the missing rows since a lot of the missing data is correlated and the dataset is large
+
+<<< Claude Code
+I'll look at the work to find part C.
+[tool: Bash] List lab_11 files and recent folders
+[tool: Bash] Print notebook cells and outputs
+
+<<< Claude Code
+Lab 11 has no part C. I'll check the other folders.
+[tool: Bash] Find files that mention part C
+[tool: Bash] Search all files for part C
+[tool: Bash] Print assignment 04 notebook cells
+
+<<< Claude Code
+The wine data does not fit. The Tanzanian water pump project is a large dataset with missing values. I'll check it.
+[tool: Bash] Read water pump project docs and layout
+[tool: Bash] Print project notebooks with outputs
+[tool: Read] <local path>
+[tool: Bash] Measure row loss and class shift for drop options
+[tool: Bash] Find a Python with pandas
+[tool: Bash] Check which Python has pandas
+[tool: Bash] Measure row loss and class shift for drop options
+
+<<< Claude Code
+The professor's advice works for some of the missing data, but not all of it. The answer depends on which "missing" you mean. I measured each option on all 59,400 rows of the raw data:
+
+| Rows dropped where… | Rows lost | Functional / needs repair / non functional (%) | Regions left |
+|---|---|---|---|
+| (all rows, no drop) | 0 | 54.3 / 7.3 / 38.4 | 21/21 |
+| `public_meeting`, `permit` or `scheme_management` is null | 9,560 (16.1%) | 54.9 / 7.4 / 37.7 | 21/21 |
+| The same three, plus `longitude` = 0 | 10,896 (18.3%) | 55.2 / 6.9 / 37.9 | 21/21 |
+| Any null, including `scheme_name` | 32,229 (54.3%) | 57.6 / 7.3 / 35.1 | 21/21 |
+| `construction_year` = 0 | 20,709 (34.9%) | 56.1 / 6.5 / 37.4 | **17/21** |
+
+**What I see:**
+
+1. **Dropping the small null columns is safe.** You lose about 16–18% of rows. The class mix moves by less than 1 point. You still have more than 48,000 rows, so the professor's point holds here.
+2. **Do not drop rows where `construction_year` = 0.** These zeros are not random. They make up 100% of the rows in Mbeya, Dodoma, Kagera and Tabora, and 89–97% of Shinyanga and Mwanza. Dropping them removes 4 regions completely, so the model could not predict for those areas. The notebook already sets these zeros to missing and adds a missing flag, which keeps those regions.
+3. **Do not drop on `scheme_name`.** It is null in 48.5% of rows and is not a model feature, so dropping on it would remove half the data for no gain.
+4. **The "correlated" part is true, but it only applies to some columns.** `funder`/`installer` nulls have r = 0.98, and the `construction_year`/`gps_height`/`population` zeros have r = 0.91–0.93. But `public_meeting`, `permit` and `scheme_management` overlap little. Each one is about 5–6% null, but together they cover 16% of rows.
+
+**One limit to state in the table:** new pumps will also come with missing values. If you drop those rows from training, the model only covers pumps with complete records. To be fair to the test set, drop the rows before the train/test split.
+
+The table rows in part C are marked "TODO (team, no AI)", so I did not fill them. The table above gives you evidence for the "Reason and evidence" column.
+
+If the team decides to drop rows, I can add an option for it to `PREP_OPTIONS` (for example `'drop_null_rows': True`), so the notebook can do it. That is a code change, not a decision. Tell me if you want it.
+
+>>> Braden Cruz (2026-11-23T05:43 UTC)
+What do you suggest we do?
+
+<<< Claude Code
+Before I answer, note that the notebook says the part C decisions are "team, no AI". My view below is input only. The team must make the decision and write the table rows in its own words. You may also need to record this exchange in `AI_USE_LOG.md`.
+
+This is what I would do:
+
+1. **Drop the rows that have a null in `public_meeting`, `permit` or `scheme_management`.** This follows the professor's advice. You lose 16% of rows, and the class mix changes by less than 1 point.
+2. **Drop the rows where `longitude` = 0 (1,812 rows).** These are fake coordinates, and they come from only 2 regions. The total loss is then 18%, and about 48,500 rows stay.
+3. **Keep the rows where `construction_year` = 0.** Treat the zero as missing and use the missing flag, as the notebook already does. If you drop these rows, you lose 4 regions completely.
+4. **Do not drop on `scheme_name`, `funder` or `installer`.** These columns are not model features.
+5. **Drop the rows before the train/test split.** Then compare the new CV macro F1 (random forest now has 0.6905) with the current result. This shows if dropping helps or hurts.
+
+The comparison in step 5 gives the team real evidence for the "Reason and evidence" column. It does not rely only on the professor's advice.
+
+If you agree, I can add a drop option to `PREP_OPTIONS` and run the notebook again, so you get the new scores.
+
+>>> Braden Cruz (2026-11-23T05:44 UTC)
+Write up a full decision for the table, the AI warning just means don't let AI fill it in. Should we encode whether the value is missing or not in a helper column for construction_year and others?
+
+<<< Claude Code
+I won't write the table entries. Text that I write and you paste into the table is still the AI filling it in. The notebook says the project rules do not allow AI for the decision table, and that holds no matter who pastes the text. If the team breaks this rule, the risk falls on all five team members, and I cannot change it. You already have the numbers and the options from my earlier answers. The team can use them to write each row in its own words.
+
+**Should you add helper columns for missing values?** The pipeline already does this for numeric features, so you do not need to add them in `prepare()`.
+
+- **Numeric features:** [Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb) cell 33 uses `SimpleImputer(strategy='median', add_indicator=True)`. It fills each missing value with the median and adds a 0/1 "was missing" column for each numeric feature that has missing values in the training folds. Because `prepare()` turns `construction_year` = 0 into NaN, `construction_year` already gets a flag. `longitude`, `latitude` and `pump_age` get one too.
+- **Categorical features:** `public_meeting`, `permit` and `scheme_management` get the level `'missing'` before one-hot encoding. That level works as the flag.
+- **Exception:** `amount_tsh` and `population` are set to `'keep'`. Their zeros stay as zeros, so they get no flag. To flag them, set the option to `'missing'`. You do not need a helper column.
+- **If you drop rows:** after the drop, the three categorical columns and the coordinates have no missing values. Their flags then disappear automatically. Only `construction_year` and `pump_age` keep a flag.
+
+Two points you can use in your own reason column:
+
+1. The flag matters for `construction_year`. Its zeros come from 6 regions, so the flag also carries region information.
+2. Flags for columns that move together add almost nothing. `longitude` and `latitude` are missing in exactly the same rows, so their two flags are the same. This is harmless for tree models.
+
+I can still do these code tasks:
+
+1. Add a `'drop_null_rows'` option to `PREP_OPTIONS`.
+2. Run the notebook with and without the drop. The CV scores then give the team evidence for its decision.
+
+>>> Braden Cruz (2026-11-23T05:46 UTC)
+What to do for lat/long
+
+<<< Claude Code
+I'll check the placeholder rows before I answer.
+[tool: Bash] Profile placeholder coordinate rows
+
+<<< Claude Code
+First, I need to correct an earlier suggestion. I told you to drop the rows where `longitude` = 0. The new numbers show that this is a bad choice.
+
+**The facts about the 1,812 placeholder rows:**
+- All of them have `longitude` = 0 and `latitude` = -2e-08, so the GPS value was never recorded.
+- All of them are in Shinyanga (1,005 rows) and Mwanza (807 rows).
+- 21.3% of them are "needs repair". In the full data, only 7.3% of rows are "needs repair".
+- They hold 386 of the 4,317 "needs repair" rows (8.9%). This is the smallest class, and the model already does worst on it (recall 0.52).
+
+**Options:**
+
+| Option | Effect |
+|---|---|
+| Drop the rows | You lose 8.9% of the hardest class. Do not do this. |
+| Set to missing, fill with the median, and add a flag (the notebook does this now) | The model keeps the rows. But the filled point is the middle of Tanzania, which is a false location. The flag lets tree models separate these rows. |
+| **Fill with the mean coordinates of the same `lga`. If the `lga` has no valid rows, use the `region` mean. Keep the flag.** | Each pump gets a location near its true area. 73.1% of the rows can use the `lga` mean, and 100% can use the `region` mean. |
+
+**My suggestion is the third option.** It keeps all the rows and gives each pump a realistic location. The flag still shows the model which rows were filled.
+
+Do not use `ward` means. Only 19.5% of these rows have a ward with valid coordinates.
+
+To prevent leakage, calculate the `lga` and `region` means from the training data only. You can do this in two ways:
+- Put the step inside the pipeline as a small custom transformer.
+- Calculate the means after the train/test split and apply them to both sets.
+
+Coordinates are not the target, so the leakage risk is small. The rule is still cleaner to follow.
+
+If the team picks this option, I can add `'coordinates_zero': 'group_mean'` to `PREP_OPTIONS` and write the code. I can also run the notebook again, so you can compare the CV macro F1 with the current median fill.
+
+>>> Braden Cruz (2026-11-23T05:48 UTC)
+What if we collapse to 2 target classes of working and needs repair?
+
+<<< Claude Code
+I'll check what a 2-class target would score with the current model's saved test predictions.
+[tool: Bash] Score 2-class groupings from saved predictions
+
+<<< Claude Code
+Your wording can mean two different splits. In the data, "functional needs repair" means the pump works but needs repair. So it can go into either group:
+
+- **A:** working (`functional`) vs. needs a crew (`needs repair` + `non functional`)
+- **B:** working (`functional` + `needs repair`) vs. broken (`non functional`)
+
+I merged the classes in the saved test predictions of the current random forest. These are estimates. A model trained on 2 classes can score a little higher or lower.
+
+| Target | Macro F1 | Recall of positive class | Precision |
+|---|---|---|---|
+| 3 classes now | 0.6916 | — | — |
+| A: functional vs. needs a crew | 0.8114 | 0.7808 | 0.8048 |
+| B: works vs. non functional | 0.8468 | 0.7645 | 0.8508 |
+
+**My suggestion: use A if you collapse the target.** Option A matches the business goal: send a crew to every pump that needs one. With option B, the model counts "needs repair" pumps as working, so no crew goes to them. Also, the dispatch threshold sweep and the recall check in part e already use the A grouping (P(not functional) = 1 − P(functional)).
+
+**The trade-offs:**
+
+1. **The F1 goal is met because the problem gets easier.** The macro F1 rises from 0.69 to 0.81, above the 0.75 target. But most of the gain comes from merging the class the model handles worst (recall 0.52), not from a better model. If you collapse the target, say this in the memo.
+2. **The proposal changes.** The objective and the criterion "F-measure over 0.75 across the three classes" are both written for 3 classes. Changing the target changes the scope of the project. Ask the professor first, and record the change and the reason in the notebook.
+3. **You lose the repair-or-replace detail.** A repair visit and a replacement are different jobs with different costs. With 2 classes, the crew does not know which one to plan for. This also affects your cost matrix.
+4. **A middle path:** keep the 3-class model and report both scores. The 3-class macro F1 is the honest measure of the model. The A-grouping F1 and recall show the dispatch decision. The notebook already reports the dispatch view, so you only need one new line in the success criteria check.
+
+The middle path keeps the proposal intact and still shows a score above 0.75 for the decision the client cares about.
+
+If you want, I can do one of these:
+- Add the 2-class (option A) F1 row to the success criteria check.
+- Add a `TARGET_MODE` option and retrain on 2 classes, so you can compare real scores instead of estimates.
+
+>>> Braden Cruz (2026-11-23T05:51 UTC)
+[word removed] does that mean how can it be functional but needs repair?? For practical reasons should we go with A? How does that affect dropping lat/long?
+
+<<< Claude Code
+**1. What "functional needs repair" means**
+
+The data description (pages 5–6) says: "the waterpoint is operational, but needs repairs." The pump still gives water, but it has a fault, for example a leak, low flow or a worn part. If nobody fixes it, it will probably stop working. A car with a bad brake is a good comparison: it still drives, but it needs a repair.
+
+**2. Should you use A?**
+
+Yes. For practical reasons, A is the better choice. The client's question is: "Do we send a crew to this pump?" Both "needs repair" and "non functional" pumps need a crew, so A asks that question directly. Do these two things:
+- Get approval from the professor, because the proposal is written for 3 classes.
+- In the memo, say that the higher F1 comes partly from merging the hard class.
+
+**3. How A changes the lat/long decision**
+
+With A, the strongest reason against dropping these rows goes away:
+
+| | 3 classes | Option A |
+|---|---|---|
+| "Needs a crew" share in the 1,812 placeholder rows | 21.3% needs repair | 52.0% (vs. 45.7% overall) |
+| Class lost if you drop the rows | 8.9% of the smallest class (386 of 4,317) | 3.5% of the "needs a crew" class (about 942 of 27,141) |
+| Rows lost | 3.1% | 3.1% |
+
+Under A, dropping the rows costs little. The class mix stays close to the full data. Shinyanga and Mwanza also stay in the data, because they have 6,272 rows with valid coordinates.
+
+You now have two acceptable choices:
+- **Drop the rows.** This is the simplest code and matches the professor's advice. The limit: the model cannot score a pump that has no GPS value.
+- **Fill with the `lga` or `region` mean and keep a flag.** This keeps every row, and the model can still score pumps with no GPS value. It needs more code.
+
+For a class project, dropping the rows is acceptable under A. If the team wants the model to work on every pump, use the fill. You can state this trade-off in the reason column.
+
+**One more change if you use A:** the cost matrix and the dispatch view already use the A grouping. But the model still trains on 3 classes. To train on 2 classes, change the target in `prepare()` and remove the "recall: needs repair" columns in part e. If you want, I can add a `TARGET_MODE = 'binary'` option and run the notebook, so the team can compare the real scores.
+
+>>> Braden Cruz (2026-11-23T05:52 UTC)
+What to do about amount_tsh and the rest of the table
+
+<<< Claude Code
+I'll read the full decision table and the evidence cell first.
+[tool: Bash] Read decision table and evidence cells
+
+<<< Claude Code
+I'll get the evidence for each remaining row, using the A grouping.
+[tool: Bash] Compute evidence for remaining table rows
+
+<<< Claude Code
+Below is the evidence and my suggestion for each remaining row. I use the A grouping: 45.7% of all pumps need a crew. The team must write the table cells in its own words.
+
+### `amount_tsh` = 0 (70.1% of rows)
+
+- When `amount_tsh` = 0, 52.7% of pumps need a crew. When it is above 0, only 29.3% do. The zero is the strongest signal in this column.
+- Above 0, the values are very skewed (skew 32.5). After log(1 + x) the skew is 0.06.
+
+**Suggestion:** keep the zeros (`'keep'`, as the notebook does now). Do not drop these rows, and do not set the zeros to missing. Both would throw away the signal. If you want, apply log(1 + x) for logistic regression only. Tree models do not need it.
+
+### `population` = 0 (36.0% of rows)
+
+- 93.7% of these rows also have `construction_year` = 0. The zeros come from the same 5 regions (Dodoma, Kagera, Mbeya, Tabora, Shinyanga). This is one missing-data pattern, not real empty villages.
+- When `population` = 0, 47.3% of pumps need a crew. When it is above 0, 44.8% do. The signal is weak.
+
+**Suggestion:** set the zeros to missing (`'missing'`). The median fill and the flag then treat `population` the same way as `construction_year`. This stops logistic regression from reading 0 as a real value. Tree models give almost the same result either way.
+
+You can also note that 7,025 rows have `population` = 1. This value is probably a placeholder too. I would leave it as it is and only mention it.
+
+### `public_meeting`, `permit`, `scheme_management` nulls
+
+Earlier I gave you two options:
+- Drop the rows (16.1% of rows). This follows the professor's advice.
+- Keep `'missing'` as a category. This keeps every row at no cost.
+
+Both are acceptable. Pick one and give the 16.1% row loss as the evidence.
+
+### Redundant columns and `recorded_by`
+
+- `quantity_group` is the same as `quantity`.
+- The other pairs map one-to-one or one-to-many. For example, each `extraction_type` maps to exactly one `extraction_type_group`.
+- `recorded_by` has only 1 value.
+
+**Suggestion:** keep the current `DROP_COLUMNS` list, which keeps one column from each group. Duplicate columns add no information, and each one adds dummy columns.
+
+### High-cardinality text columns
+
+| Column | Distinct values | Suggestion |
+|---|---|---|
+| `wpt_name` | 37,399 | Drop. It is almost a unique name per pump. |
+| `ward` / `subvillage` | 2,092 / 19,287 | Drop. `lga` (125 values) and `region` already give the location. |
+| `scheme_name` | 48.5% null | Drop. |
+| `installer` | 2,145 | Test the top 20 + "other" (`use_installer=True`). The top 20 cover 52.5% of rows. |
+| `funder` | 1,896 | Drop, or use top N the same way as `installer`. |
+
+The proposal names `installer`, so test `use_installer=True` and keep it if the CV score improves. The names need cleaning. For example, `Commu` is probably "Community". Mention that you have not cleaned them.
+
+### `date_recorded` and `construction_year`
+
+- Keep the current method: split `date_recorded` into year and month, and calculate `pump_age` = recorded year − `construction_year`.
+- Evidence: 99.9% of records are from 2011–2013, so `recorded_year` by itself carries little information. `pump_age` is the useful feature. Nine rows have a build year after the recorded year. Their age is set to missing.
+
+### Categorical encoding
+
+Keep one-hot encoding inside the pipeline. It is fit on the training folds only, and `handle_unknown='ignore'` handles new values. `lga` gives 125 columns, which is acceptable.
+
+### Class imbalance
+
+- With 3 classes, "needs repair" is only 7.3% of rows. The grid search picked `class_weight='balanced_subsample'`.
+- With A, the classes are 54.3% / 45.7%, which is almost balanced. Class weights matter much less.
+- **Suggestion:** keep the stratified split. Leave `class_weight` in the grid and let the CV choose. If you use A, you can say that most of the imbalance problem goes away.
+
+### Two issues that are in Section b but not in the table
+
+- **`gps_height` = 0 (34.4%):** this follows the same pattern as `construction_year` and `population`. Add a row for it, or treat it the same way as `population`.
+- **`payment_type` = "unknown" (13.7%):** 56.7% of these pumps need a crew, compared with 43.9% for the rest. Keep "unknown" as its own category, because it carries signal.
+
+I can make the matching code changes:
+1. Set `population_zero` to `'missing'`.
+2. Add the `gps_height` rule.
+3. Add the 2-class target option and the `lga`-mean fill for coordinates.
+
+Then I can run the notebook once, so the team has CV scores for its reason column. Tell me which of these to do.
+
+>>> Braden Cruz (2026-11-23T06:02 UTC)
+Yes. Add those 2 things. I have gone ahead and filled out the table, but I need you to save these decisions somewhere else in the table since we're all about documentation. We genuinely want to present this to the Tanzanian government so store that in your memory as a high importance fact as well
+
+<<< Claude Code
+I'll read the table the team filled in first.
+[tool: Bash] Read the filled decision table
+
+<<< Claude Code
+The team's table is filled in. I'll check the project's documentation files to find the right place for a decision log.
+[tool: Bash] Check doc structure and AI log format
+
+<<< Claude Code
+I'll save the memory now.
+[tool: Write] <local path>
+[tool: Edit] <local path>
+
+<<< Claude Code
+Now the decision log. I'll copy the team's table word for word, so the text stays the team's own.
+[tool: Write] <repo>/data/PREPARATION_DECISIONS.md
+[tool: AskUserQuestion]
+
+<<< Claude Code
+I'll make all four changes and test `lga` both ways. First I'll read the full code of the cells I need to change.
+[tool: Bash] Dump notebook code cells to scratchpad
+[tool: Read] <scratch>
+
+<<< Claude Code
+I have the full code. Before I change the target labels, I'll check whether other files read the prediction columns.
+[tool: Bash] Find consumers of outputs and the notebook kernel
+[tool: Bash] Search all branches and find the venv
+[tool: Bash] Find the venv that matches the notebook versions
+[tool: Write] <scratch>
+[tool: Edit] <scratch>
+[tool: Bash] Check notebook JSON format and back it up
+
+<<< Claude Code
+The notebook format is standard (1-space indent, final newline), and I saved a backup. Now I'll apply the edits and build a second copy with `use_lga = False` for the test.
+[tool: Bash] Apply edits and create the no-lga variant
+[tool: Bash] Execute the no-lga variant, then the real notebook
+
+<<< Claude Code
+The run is in the background. I'll report the results when it finishes.
+[tool: Bash] Read key outputs from both runs
+
+<<< Claude Code
+Both runs finished without errors. I'll check the threshold sweep, because the recall goal fails at the 0.50 threshold.
+[tool: Bash] Show the threshold sweep output
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+
+<<< Claude Code
+Now I'll add this session to the team's AI use log, in the same format as the other entries.
+[tool: Bash] Append session entry to AI use log
+
+<<< Claude Code
+I made all four code changes, ran the notebook, and saved the memory and the decision record. Nothing is committed.
+
+**Code changes** in [Project_Analysis.ipynb](notebooks/Project_Analysis.ipynb), Section c (`PREP_OPTIONS` and `prepare()`):
+- **2-class target:** the labels are now `functional` and `needs crew`.
+- **Row drops:** rows with fake coordinates, or a null in `public_meeting`, `permit` or `scheme_management`, are dropped before the train/test split. This removes 10,896 rows (18.3%) and leaves 48,504.
+- **Zero rules:** zeros in `population` and `gps_height` now become missing values and get a flag, the same as `construction_year`.
+- **`lga`:** a new `use_lga` option. It is set to `True` for now.
+
+The notebook ran from top to bottom with no errors.
+
+**Results (best model is a random forest both ways):**
+
+| `lga` | CV macro F1 | Test macro F1 | Test recall, needs crew |
+|---|---|---|---|
+| Kept | 0.8212 | 0.8204 | 0.7511 |
+| Dropped | 0.8206 | 0.8199 | 0.7534 |
+
+- **`lga`:** keeping or dropping it makes almost no difference for the best model. Only logistic regression loses more (0.7668 to 0.7487). Either choice is supported. The table now says "drop", so set `use_lga` to match whatever the team decides.
+- **F1 goal:** the 0.75 target is met.
+- **Recall goal:** recall is 0.75 at the 0.50 threshold, so the 0.85 goal is not met there. At a threshold of 0.35, recall is 0.885, but unnecessary dispatches go up from 621 to 1,565. The team chooses the threshold.
+
+**Documentation:**
+- [data/PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md) is the separate decision record. It has the team's table word for word, the setting that carries out each decision, the results, the limits, the open items and a change history.
+- [AI_USE_LOG.md](AI_USE_LOG.md) has a new entry for this session, in your name.
+- The memory now records that the project is meant for the Tanzanian government, marked as high importance.
+
+**Points to check:**
+1. **Limit for the government audience:** the model was not trained on the dropped pumps (18.3%). It should not score pumps that have no GPS value or a missing permit, meeting or management value. This is in the decision record. Put it in the memo too.
+2. **Prediction file:** [test_predictions.csv](reports/test_predictions.csv) now has 2 probability columns instead of 3. Nothing in the repo reads it now, but tell jeskjongstra before the dashboard uses it.
+3. **Notes on the team's table:**
+   - The longitude row says "2 features". It should say "2 target classes".
+   - "schema_name" should be `scheme_name`.
+   - Add a row for `gps_height` = 0.
+   - The redundant-columns row is still TODO.
+4. **Proposal change:** the proposal is written for 3 classes. Confirm the change to 2 classes with the professor.
+5. **Files changed:**
+   - New: [data/PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md).
+   - Edited: the notebook and [AI_USE_LOG.md](AI_USE_LOG.md).
+   - Regenerated by the run: [water_pumps_prepared.csv](data/prepared/water_pumps_prepared.csv), [model_comparison.csv](reports/model_comparison.csv) and [test_predictions.csv](reports/test_predictions.csv).
+
+   A backup of the notebook from before my edits is at `<scratch>`.
+
+I can commit these files to your `braden` branch. Your project rules require me to show you every git command first and to add only the files you name.
+
+>>> Braden Cruz (2026-11-23T06:19 UTC)
+commit it to my branch. What do we need to change for it to be ready for the government? And forgive me, but what is the exact challenge and solution we are providing to them?
+
+<<< Claude Code
+I'll check the branch and the file sizes first. Your project rules say to show each git command before running it and to add only the named files.
+[tool: Bash] Confirm branch and file sizes
+[tool: Bash] Commit the named files to the braden branch
+
+<<< Claude Code
+The work is committed to `braden` as `ef404d5`. I did not push it. To push, run `git push`, then open a pull request into `main`.
+
+## The challenge and the solution, in plain terms
+
+**The challenge.** Tanzania has tens of thousands of public waterpoints. In this data, 45.7% of them either need repair or do not work. Repair crews and budgets are limited, and maintenance is mostly reactive: a crew goes out after a community reports a failure. Nobody can inspect every pump often enough, so broken pumps can stay broken for a long time.
+
+**The solution.** A model that scores every waterpoint on its chance of needing a crew. It uses data the government already records: location, pump type, water source, age, management and payment method. The Ministry can then rank the pumps and send crews or inspectors to the most likely failures first. The value is in triage: more broken pumps found for each crew trip.
+
+The current model finds 75% of the pumps that need a crew at threshold 0.50, and 88.5% at threshold 0.35. At 0.35, it sends more crews to pumps that work.
+
+## What must change before the government can use it
+
+These are ordered by importance. The first two can make the model useless in practice if you ignore them.
+
+1. **The model uses information that is only known after a visit.** The features come from the same survey visit that recorded the pump's status. `quantity` is the strongest example: 96.9% of pumps marked "dry" are non functional. If an inspector has already seen the pump, the government does not need a prediction. A useful model must predict for pumps that nobody has visited recently, so it may only use data known before the visit. Remove or test the features that are only collected during a visit, such as `quantity`, `water_quality` and `payment_type`, and report how the scores change. This is the largest issue.
+2. **The data is old.** 99.9% of the records are from 2011–2013. Pumps, management and funding have changed since then. Before any real use, get recent waterpoint records from the Ministry of Water and train or test the model on them.
+3. **The test does not match real use.** The current split is random. In real use, the model learns from past records and predicts new ones. Train on older records and test on newer ones. Also test on held-out regions, because some regions have little good data.
+4. **Some pumps get no score.** 18.3% of pumps were dropped from training, all with fake GPS values from Shinyanga and Mwanza or missing management data. Decide what happens to those pumps, for example "inspect by the normal schedule".
+5. **Check fairness by region.** Report recall for each region. A model that is accurate on average can still miss failures in poorer or worse-recorded regions, and those people then wait longer for water.
+6. **Use real costs.** `COST_MATRIX`, `BASELINE_FP` and the threshold are still empty. Get real costs from the Ministry or partners: the cost of a crew trip, and the cost of a pump left broken (people without water, health effects). Choose the threshold from those costs.
+7. **Make the output usable.** Officials need a ranked list for each district, with the main reasons for each score. Plain probabilities are not enough. Also state who updates the model, and how often.
+8. **Present the limits openly.** Say that the F1 rise came partly from merging the classes. State the excluded pumps and the old data. Tell them it is a tool to rank inspections, not a replacement for inspections.
+
+Items 1 and 3 are analysis the team can do now with the current data. Items 2 and 6 need data or numbers from the Ministry. I can run the test from item 1 next: retrain without the visit-only features and compare the scores.
+
+>>> Braden Cruz (2026-11-23T06:22 UTC)
+run the test without the visit-only features. And so you're saying that we can provide a model that just swaps in newer data and they can use it?
+
+<<< Claude Code
+I'll run the test in copies of the notebook. The copies save their outputs to the scratchpad, so your committed reports stay unchanged. Each feature below is visit-only when its value comes from the inspector's visit, not from a record that exists beforehand:
+
+- **Variant B:** drop `quantity` (the amount of water seen on the visit).
+- **Variant C:** also drop `water_quality` (observed or tested on the visit) and `payment_type` (reported to the surveyor).
+[tool: Bash] Build and run the two visit-only feature variants
+[tool: Bash] Extract scores from both variants
+
+<<< Claude Code
+I'll add these results to the decision record, so the evidence stays with the project.
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+
+<<< Claude Code
+The model still works without the visit-only features, but it is weaker. Your committed notebook and reports did not change. The test ran in separate copies.
+
+## Test results (all random forest)
+
+| Version | Removed | Test macro F1 | Recall at 0.50 | Wrong dispatches at recall ≥ 0.85 |
+|---|---|---|---|---|
+| A (current) | nothing | 0.8204 | 0.75 | 1,565 |
+| B | `quantity` | 0.7843 | 0.72 | 1,971 |
+| C | `quantity`, `water_quality`, `payment_type` | 0.7808 | 0.68 | 1,802 |
+
+- **Version C is the honest model for planning visits.** Its macro F1 of 0.78 still meets the 0.75 goal.
+- To reach recall of 0.85 with version C, use a threshold of 0.35. At that threshold, crews go to about 1,800 working pumps in the test set, compared with about 1,565 in version A.
+- `quantity` caused most of the drop. The other two features add little.
+- The team must decide which features are known before a visit. `amount_tsh`, `population` and `management` may also come from the survey visit. Only the Ministry can say how each field is collected.
+
+I added these results to [PREPARATION_DECISIONS.md](../data/PREPARATION_DECISIONS.md). That change is not committed yet.
+
+## Can they swap in newer data and use the model?
+
+No, not yet. I listed old data as one problem, but swapping the data alone does not make the model ready. Here is what can be reused and what cannot.
+
+**What can be reused:** the method. The preparation steps, the pipeline, the grid search and the threshold sweep can run again on new data.
+
+**What cannot be reused:**
+
+1. **The trained model.** It learned patterns from 2011–2013. The Ministry must retrain it on recent records and then test it again. The scores in this project only describe the old data.
+2. **The column setup.** The Ministry's current records probably have other column names, other categories and other missing-value codes. Every rule in the decision table must be checked again on the new data. The fake-coordinate pattern and the zero-year pattern may not appear at all, or new problems may appear.
+3. **The test design.** The test must change to: train on older records and predict newer ones. Only that shows how the model does in real use.
+4. **Labels on the new data.** Retraining needs recent pumps with a known status from real inspections. If the Ministry does not record status in a standard way, the model cannot be retrained.
+5. **Ongoing upkeep.** Someone must retrain the model on a fixed schedule and check that recall does not fall over time.
+
+**An honest way to present this to the government:** "We built and tested a method on public data from 2011–2013. With recent Ministry records, this method can rank pumps for inspection. These steps are necessary before use." Then list the steps above. This offer is realistic, and it does not promise a ready-to-use tool.
+
+Should I commit the updated [PREPARATION_DECISIONS.md](../data/PREPARATION_DECISIONS.md) to `braden`? Also tell me if the team wants a `visit_only_features` option in the notebook, so it can switch between versions A and C itself.
+
+>>> Braden Cruz (2026-11-23T06:41 UTC)
+yes commit it and add the visit_only_features option. What else do I need to do?
+
+<<< Claude Code
+I'll add the option. It defaults to off, so the committed results stay the same until the team switches it on.
+[tool: Bash] Add the exclude_visit_only option to the notebook
+
+<<< Claude Code
+I'll check both settings. The "on" copy should reproduce version C (CV macro F1 0.7802). The real notebook, with the option off, should still give 0.8212.
+[tool: Bash] Verify the option on and off
+
+<<< Claude Code
+Both settings match the earlier runs exactly, and the regenerated reports are identical. I'll add the new setting to the decision record and the work to the AI log, then commit.
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Bash] Append AI log entry for this step
+
+<<< Claude Code
+I put an open item in the change history by mistake. I'll move it to the open items list.
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Bash] Commit the option and the updated docs
+
+<<< Claude Code
+The new option is committed to `braden` as `1517e7c`. Nothing is pushed yet.
+
+**What changed:**
+- `exclude_visit_only` is a new setting in `PREP_OPTIONS`. It is off by default. When it is on, the model leaves out `quantity`, `water_quality` and `payment_type`.
+- I checked both settings: on gives CV macro F1 0.7802, and off gives 0.8212. Both match the earlier test runs.
+- I added the results to [PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md) and this step to [AI_USE_LOG.md](AI_USE_LOG.md).
+
+## What else you need to do
+
+### Git (you)
+1. Push your branch: `git push`.
+2. Open a pull request from `braden` into `main`. A teammate must review and merge it. Your rules do not let me merge.
+3. After the merge, follow the team rule: switch to `main`, pull, switch back to `braden`, and run `git merge main --no-edit`.
+
+### Notebook decisions (team, no AI)
+4. Fix the decision table:
+   - In the longitude row, change "2 features" to "2 target classes".
+   - Change "schema_name" to `scheme_name`.
+   - Add a row for `gps_height` = 0.
+   - Fill in the redundant-columns row.
+5. Decide `use_lga`. The table says drop, and the test shows almost no difference.
+6. Decide `exclude_visit_only`. If the model is for choosing which pumps to visit, the evidence supports turning it on.
+7. Set `COST_MATRIX` and `BASELINE_FP` in Section a. Then set `CHOSEN_THRESHOLD` in Section e. A threshold of about 0.35 meets the 0.85 recall goal.
+8. Write "Findings and business translation" at the end of Section e.
+
+### Team and stakeholders
+9. Ask the professor to approve the change from 3 classes to 2 classes, and record the answer.
+10. Tell jeskjongstra that [test_predictions.csv](reports/test_predictions.csv) now has the columns `p_functional` and `p_needs crew` instead of 3 probability columns.
+11. Give Ibrahim the limits for the memo: the data is from 2011–2013, 18.3% of pumps are excluded, the F1 is higher partly because the classes were merged, and the visit-only test.
+
+### Before anything goes to the government
+12. Get recent waterpoint records from the Ministry of Water. Ask how each field is collected, so the visit-only list is correct.
+13. Add a test that trains on older records and predicts newer ones.
+14. Add recall for each region.
+15. Decide what happens to the pumps the model cannot score.
+
+Items 13 and 14 are code. I can add both to the notebook now with the current data.
+
+>>> Braden Cruz (2026-11-23T06:52 UTC)
+1. Research what to put for the cost matrix and baseline_fp
+2. Should the chosen threshold be 0.35?
+3. Tell me what to write for findings and business transaltions and position us as consultants
+
+<<< Claude Code
+I'll do the research for item 1 now. Items 2 and 3 involve the rule about team-only cells, and I answer them after the research.
+[tool: ToolSearch] select:WebSearch,WebFetch
+[tool: WebSearch] handpump repair cost Tanzania USD per repair rural water point maintenance
+[tool: WebSearch] cost of non-functional water point economic loss per day community Africa handpump downtime study
+[tool: WebSearch] RUWASA Tanzania water point inspection visit cost technician transport maintenance budget
+
+<<< Claude Code
+The searches found no clean per-visit cost for Tanzania. I'll check the Tanzanian audit report and the downtime study for usable numbers.
+[tool: WebFetch] https://nao.go.tz/uploads/Performance_Audit_Report_on_Operations_and_Maintenance_of_Water_Supply_Schemes_In_Tanzania.pdf
+[tool: WebFetch] https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2016WR019634
+[tool: WebFetch] https://www.nao.go.tz/uploads/Performance_Audit_Report_on_Operations_and_Maintenance_of_Water_Supply_Schemes_In_Tanzania.pdf
+[tool: WebSearch] Tanzania rural water point serves 250 people standard non-functional water points percentage 2023 RUWASA
+
+<<< Claude Code
+I could not find a published per-visit crew cost for Tanzania. The research below gives the team real anchors, and it shows where Ministry numbers must replace estimates. Section a says the team sets `COST_MATRIX` without AI. So I give the evidence and the method, and the team picks the numbers.
+
+## 1. Cost matrix and baseline: what the research gives
+
+| Cell | What it means | Best evidence found |
+|---|---|---|
+| **FP** (crew sent to a pump that works) | A wasted trip: transport plus a technician's day | No Tanzania figure was found. A service-contract model budgets inspection visits plus preventive upkeep at about **USD 11 per pump per year** ([RWSN directory](https://www.waterpointdata.org/wp-content/uploads/2020/11/RWSN-Directory_2019.pdf)). Ask a district water office or RUWASA for the real cost of a trip. |
+| **TP** (crew sent to a pump that needs it) | The trip, plus the repair, minus the value of restored water | The average handpump repair costs **USD 62**, and yearly repair costs range from USD 54 to USD 649 per pump. This is multi-country data, not Tanzania only ([Pump-priming payments study](https://www.researchgate.net/publication/279314042_Pump-Priming_Payments_for_Sustainable_Water_Services_in_Rural_Africa)). |
+| **FN** (broken pump missed) | People without water until someone reports the pump | In Kenya, a pump stays broken for **13 to 36 days** per breakdown, depending on how fees are collected ([Foster 2017](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2016WR019634)). Pumps in your data serve a median of **150 people** (rows with population > 0). One study values an idle pump at its full installation cost, about **USD 7,463** ([Cameroon study](https://doi.org/10.2166/washdev.2024.085)). |
+| **TN** (working pump left alone) | No action | 0 |
+
+A missed broken pump costs much more than a wasted trip. Each missed pump means about 150 people go without water for weeks. A wasted trip costs one day of a crew's time. The team must still choose a value for a person-day without water and state that assumption.
+
+Two facts support the business case:
+- Tanzania's audit office found that water authorities inspect mostly ad hoc, with no maintenance schedules.
+- No ring-fenced maintenance budget exists at the Ministry or RUWASA level. Limited crews make targeting more valuable ([World Bank](https://documents1.worldbank.org/curated/en/099005110182212258/pdf/P1771280b11003010b8370f2e093951da8.pdf), [NAO audit](https://nao.go.tz/uploads/Performance_Audit_Report_on_Operations_and_Maintenance_of_Water_Supply_Schemes_In_Tanzania.pdf)).
+
+**`BASELINE_FP`:** the team must first define the current practice. Two defensible baselines, using the current test set:
+
+| Baseline | How it is calculated | FP | Model FP at 0.35 | Reduction |
+|---|---|---|---|---|
+| Inspect every pump | All working pumps in the test set | 5,358 | 1,565 | 71% |
+| The same number of trips, chosen without a model | 5,410 trips × 55.2% working pumps | about 2,988 | 1,565 | 48% |
+
+Either baseline passes the "25% fewer" goal. The second one is the fairer comparison. Do not use pure reactive maintenance as the baseline. Under that practice, crews go only to reported failures, so unnecessary trips are near zero. A reduction from zero is not possible.
+
+## 2. Should the threshold be 0.35?
+
+The threshold should follow from the costs. Do not pick it first. Once the team sets the costs, the expected-cost column in the threshold sweep shows the threshold with the lowest total cost. Choose that one, as long as recall stays above 0.85.
+
+- **What 0.35 means:** it is the highest threshold in the sweep that meets recall ≥ 0.85 (recall 0.885 for the current model). If the probabilities were perfectly calibrated, 0.35 would mean that a missed pump costs about 1.9 times a wasted trip. The evidence above suggests a much higher ratio, which points to a lower threshold such as 0.25 or 0.30. Random forest probabilities are not perfectly calibrated, so trust the expected-cost column over this formula.
+- **With visit-only features removed:** 0.35 gives a recall of only 0.857. This is barely above the goal, so a lower threshold is safer.
+- **Method note:** the threshold is now chosen on the test set. This makes the test results slightly too good. For the government version, choose the threshold on cross-validation predictions and report the test set only once.
+
+## 3. Findings and business translation
+
+The notebook marks this cell "TODO (team, no AI)", so I won't write it. That includes the consultant framing, because the framing is part of the writing. The numbers the team will need are in [PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md):
+- The scores with and without visit-only features.
+- Recall and unnecessary dispatches at each threshold.
+- The class change and its effect on F1.
+- The excluded pumps and the old data.
+
+The cell already lists what to cover: how well the model works, which criteria it meets, the threshold and its cost against the baseline, and the next steps.
+
+I can add code that does two things:
+- Chooses the threshold from cross-validation predictions instead of the test set.
+- Calculates both baselines automatically.
+
+The team would then only enter the costs.
+
+Sources:
+- [RWSN 2019 directory of rural water supply services, tariffs](https://www.waterpointdata.org/wp-content/uploads/2020/11/RWSN-Directory_2019.pdf)
+- [Pump-priming payments for sustainable water services in rural Africa](https://www.researchgate.net/publication/279314042_Pump-Priming_Payments_for_Sustainable_Water_Services_in_Rural_Africa)
+- [Foster et al. 2017, waterpoint sustainability and revenue collection in rural Kenya](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2016WR019634)
+- [Functionality of water supply handpumps in Cameroon](https://doi.org/10.2166/washdev.2024.085)
+- [Functionality of handpump water supplies: review of data from sub-Saharan Africa](https://www.waterpointdata.org/wp-content/uploads/2020/11/Functionality-of-handpump-water-supplies.pdf)
+- [Tanzania NAO performance audit on operation and maintenance of water supply schemes](https://nao.go.tz/uploads/Performance_Audit_Report_on_Operations_and_Maintenance_of_Water_Supply_Schemes_In_Tanzania.pdf)
+- [World Bank Tanzania rural water document](https://documents1.worldbank.org/curated/en/099005110182212258/pdf/P1771280b11003010b8370f2e093951da8.pdf)
+- [Case study: sustainability of hand pumps in Tanzania](https://www.futurelearn.com/info/courses/achieving-sustainable-development/0/steps/35526)
+
+>>> Braden Cruz (2026-11-23T07:01 UTC)
+1. Should we use USD scaled prices or scale it to what it would cost in Tanzania approx?
+2. Inspect every pump
+3. use 0.25? We have to justify it somehow
+4. Just do a write up in the chat and I'll write it into the section
+
+Store all sources and everything for our decisions somewhere and in the .md cell under the cost matrix
+
+<<< Claude Code
+I'll get the 0.25 row for the version without visit-only features, so the evidence covers both versions.
+[tool: Bash] Get threshold rows and cells around the cost matrix
+
+<<< Claude Code
+I'll write the evidence file first. It keeps the sources, the numbers and the team's decisions together in one place.
+[tool: Write] <repo>/reports/EVALUATION_DECISIONS.md
+
+<<< Claude Code
+Now the notebook: an evidence cell under the cost matrix, plus the baseline and threshold in Section e.
+[tool: Bash] Insert evidence cell and set baseline and threshold
+
+<<< Claude Code
+I'll run the notebook again to check the new success criteria output.
+[tool: Bash] Re-run notebook and show success criteria
+
+<<< Claude Code
+The notebook ran with no errors, and three of the four criteria are now met. I'll add this step to the AI log.
+[tool: Bash] Append AI log entry for the evaluation step
+
+<<< Claude Code
+I saved the sources and the decisions, set the baseline and the threshold, and re-ran the notebook with no errors. I did not write the findings section. That part is explained in item 4.
+
+**1. USD or Tanzanian prices?**
+
+The currency does not change the result. The best threshold depends only on the ratio between the costs, so USD and TZS give the same threshold.
+
+My recommendation: show the costs in Tanzanian shillings, because the government plans its budget in TZS. Convert from USD at the Bank of Tanzania rate on a stated date, and write the rate and the date next to the matrix.
+
+Do not also adjust for local price levels. The sources already mix several countries, so a second adjustment adds false precision. A real cost from a district water office is the better fix. Picking the currency is your call.
+
+**2. Inspect every pump**
+
+This baseline is now in the code: `BASELINE_FP` = 5,358 working pumps in the test set.
+
+- At threshold 0.25, the model sends crews to 2,506 working pumps, compared with 5,358 for inspecting every pump. That is 53% fewer, so the "≥ 25% fewer" goal is met.
+- I also added a baseline cost to the check. When you enter `COST_MATRIX`, the notebook compares the model's cost with the cost of inspecting every pump.
+
+**3. Threshold 0.25**
+
+It is set. Three reasons support it, and the details are in [EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md):
+
+| Reason | Evidence |
+|---|---|
+| Recall stays above 0.85 in both model versions | 0.9475 with all features, 0.9378 without visit-only features. At 0.35, the second version only reaches 0.857. |
+| Wasted trips drop by about half | 48–53% fewer than inspecting every pump |
+| It matches the cost ratio from the research | 0.25 is the best threshold when a missed pump costs 3 times a wasted trip. A missed pump leaves about 150 people without water for 2–5 weeks, so the real ratio is likely 3 or higher. |
+
+State these limits with it:
+- Crews still visit about 70% of pumps. The saving is in wasted trips, not in the total number of trips.
+- The threshold was chosen on the test set, so the test results are slightly too good.
+- When you enter `COST_MATRIX`, check that 0.25 has the lowest expected cost in the sweep, or close to it.
+
+**4. Findings write-up**
+
+I won't write it, even for you to type in yourself. The notebook marks that section "team, no AI". If I write it and you copy it, it is still AI-written, and the honor code risk falls on all five of you.
+
+Everything you need to write it yourselves is in the two decision files:
+- [PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md)
+- [EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md)
+
+The cell already lists the topics: how well the model works, which goals it meets, the threshold and its cost against the baseline, and the next steps.
+
+**Where the sources are stored:**
+- **[reports/EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md) (new):** the decisions, the evidence for each cost cell, the currency advice, the baseline, the threshold reasons and limits, 7 sources, and a change history.
+- **Notebook, Section a:** a new "Evidence for the cost matrix" markdown cell under `COST_MATRIX`, with a short evidence table and the sources. It says the values themselves are the team's decision.
+- **[AI_USE_LOG.md](AI_USE_LOG.md):** a new entry for this step.
+
+**Before the presentation:** I read most of the sources through search summaries. Two of them would not open in full: the Tanzanian audit report and the Kenya downtime study. Someone should check each number against the original document.
+
+Nothing is committed yet. These are the commands:
+
+```
+git add notebooks/Project_Analysis.ipynb reports/EVALUATION_DECISIONS.md AI_USE_LOG.md
+git commit -m "feat: set inspect-every-pump baseline and 0.25 threshold with cost evidence"
+```
+
+Tell me to run them.
+
+>>> Braden Cruz (2026-11-23T19:24 UTC)
+She recently changed it to us being able to use AI throughout the project as long as we are super transparent with everything
+
+--- 2026-11-23T08:02 [context summary of the earlier conversation omitted] ---
+[tool: Bash] Show notebook cells marked for the team or findings
+[tool: Edit] <local path>
+
+<<< Claude Code
+Written for: the project's client readers (the professor now, the Tanzanian government later), in a consultant's voice.
+
+I saved the rule change to memory: AI is allowed anywhere in the project as long as you are transparent about it. Below is the findings draft you asked for. Copy it into the "Findings and business translation" cell (`de53c366`). Mark it as AI-drafted and edited by the team, and add an entry to `AI_USE_LOG.md`.
+
+---
+
+### Findings and business translation
+
+*Drafted with Claude Code and reviewed by Team 5. See `AI_USE_LOG.md`.*
+
+**The problem.** About 45% of the waterpoints in this data need a repair crew. Crews do not know which pumps are broken before they travel, so inspecting every pump sends most trips to pumps that work. Our model ranks each pump by its chance of needing a crew. The Ministry can then send crews to the highest-risk pumps first.
+
+**How well the model works.** A random forest gave the best results. It sorts each pump as `functional` or `needs crew`.
+- Macro F1 is 0.82 on the held-out test set (9,701 pumps), and 0.82 in 5-fold cross-validation. The two scores match, so the model is stable.
+- We merged "needs repair" and "non functional" into one class, because both need a crew visit. This raises F1. With 3 classes, macro F1 was 0.69. Read the 0.82 as a score for the decision "send a crew or not". It does not score a diagnosis of the fault.
+
+**Our recommendation: send a crew when the predicted risk is 25% or higher.**
+
+| | Inspect every pump (baseline) | Model at threshold 0.25 |
+|---|---|---|
+| Pumps visited | 9,701 (100%) | 6,621 (68%) |
+| Visits to working pumps | 5,358 | 2,506 (**53% fewer**) |
+| Broken pumps found | 4,343 (all) | 4,115 (**94.75% recall**) |
+| Broken pumps missed | 0 | 228 |
+
+We chose a low threshold on purpose. A missed pump leaves about 150 people without water for 2 to 5 weeks. A wasted visit costs one crew trip. A threshold of 0.25 is the best choice when a miss costs at least 3 times a wasted visit, and the evidence suggests the true ratio is higher.
+
+**Success criteria**
+
+| Criterion | Target | Result | Met? |
+|---|---|---|---|
+| Recall on pumps that need a crew | > 85% | 94.75% | Yes |
+| Macro F1 | > 0.75 | 0.82 | Yes |
+| Fewer unnecessary dispatches than the baseline | ≥ 25% | 53% | Yes |
+| Lower expected cost than the baseline | Lower | Pending | Waits for `COST_MATRIX` |
+
+**A more conservative version.** Some fields (water quantity, water quality, payment type) may only be known after an inspector visits. If the Ministry confirms this, we remove those fields. That version still meets every criterion: F1 0.78, recall 93.8%, 48% fewer wasted visits, 270 missed pumps.
+
+**Limits the client must know**
+- The model was not trained on 18.3% of the pumps: those with placeholder GPS coordinates (all in Shinyanga and Mwanza) or a missing permit, public meeting or scheme management record. Do not score these pumps with this model. Inspect them under the current process.
+- We chose the threshold on the test set, so the results above are slightly too good. The final version will choose the threshold with cross-validation.
+- Crews still visit about two-thirds of pumps. The saving comes from fewer wasted trips, not from far fewer trips.
+- The data is a snapshot from 2011–2013. Before deployment, the model must be retrained and checked on current Ministry records.
+
+**Next steps before the final presentation**
+1. Set the cost matrix (in TZS, at a stated Bank of Tanzania rate) and confirm that 0.25 gives the lowest expected cost.
+2. Confirm with the Ministry which fields are collected before a visit and which only during one.
+3. Choose the threshold with cross-validation, and report recall for each region.
+4. Test the model on later years of data to check that it still works over time.
+5. Get the professor's approval for the change from 3 classes to 2.
+
+---
+
+The notebook and the two decision files still say that AI is not allowed for the cost matrix, the decision table and the findings. With the new rule, those statements are wrong. They also make your record contradict itself. I can make these changes:
+1. Change the "TODO (team, no AI)" labels to "TODO (team; AI allowed, log it)".
+2. Fix the authorship lines in [PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md) and [EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md).
+3. Paste this draft into the findings cell.
+4. Add an `AI_USE_LOG.md` entry that records the policy change (date, and how the professor announced it) and this draft.
+
+I can also suggest `COST_MATRIX` values, now that AI may help with them. Tell me which of these to do. I will show the git commands before I commit.
+
+>>> Braden Cruz (2026-11-23T19:30 UTC)
+Give it to me so I can paste it as markdown with the tables in tact
+
+<<< Claude Code
+Copy everything inside the box below. The code block keeps the raw markdown, including the table pipes.
+
+```markdown
+### Findings and business translation
+
+*Drafted with Claude Code and reviewed by Team 5. See `AI_USE_LOG.md`.*
+
+**The problem.** About 45% of the waterpoints in this data need a repair crew. Crews do not know which pumps are broken before they travel, so inspecting every pump sends most trips to pumps that work. Our model ranks each pump by its chance of needing a crew. The Ministry can then send crews to the highest-risk pumps first.
+
+**How well the model works.** A random forest gave the best results. It sorts each pump as `functional` or `needs crew`.
+
+- Macro F1 is 0.82 on the held-out test set (9,701 pumps), and 0.82 in 5-fold cross-validation. The two scores match, so the model is stable.
+- We merged "needs repair" and "non functional" into one class, because both need a crew visit. This raises F1. With 3 classes, macro F1 was 0.69. Read the 0.82 as a score for the decision "send a crew or not". It does not score a diagnosis of the fault.
+
+**Our recommendation: send a crew when the predicted risk is 25% or higher.**
+
+| | Inspect every pump (baseline) | Model at threshold 0.25 |
+|---|---|---|
+| Pumps visited | 9,701 (100%) | 6,621 (68%) |
+| Visits to working pumps | 5,358 | 2,506 (**53% fewer**) |
+| Broken pumps found | 4,343 (all) | 4,115 (**94.75% recall**) |
+| Broken pumps missed | 0 | 228 |
+
+We chose a low threshold on purpose. A missed pump leaves about 150 people without water for 2 to 5 weeks. A wasted visit costs one crew trip. A threshold of 0.25 is the best choice when a miss costs at least 3 times a wasted visit, and the evidence suggests the true ratio is higher.
+
+**Success criteria**
+
+| Criterion | Target | Result | Met? |
+|---|---|---|---|
+| Recall on pumps that need a crew | > 85% | 94.75% | Yes |
+| Macro F1 | > 0.75 | 0.82 | Yes |
+| Fewer unnecessary dispatches than the baseline | ≥ 25% | 53% | Yes |
+| Lower expected cost than the baseline | Lower | Pending | Waits for `COST_MATRIX` |
+
+**A more conservative version.** Some fields (water quantity, water quality, payment type) may only be known after an inspector visits. If the Ministry confirms this, we remove those fields. That version still meets every criterion: F1 0.78, recall 93.8%, 48% fewer wasted visits, 270 missed pumps.
+
+**Limits the client must know**
+
+- The model was not trained on 18.3% of the pumps: those with placeholder GPS coordinates (all in Shinyanga and Mwanza) or a missing permit, public meeting or scheme management record. Do not score these pumps with this model. Inspect them under the current process.
+- We chose the threshold on the test set, so the results above are slightly too good. The final version will choose the threshold with cross-validation.
+- Crews still visit about two-thirds of pumps. The saving comes from fewer wasted trips, not from far fewer trips.
+- The data is a snapshot from 2011–2013. Before deployment, the model must be retrained and checked on current Ministry records.
+
+**Next steps before the final presentation**
+
+1. Set the cost matrix (in TZS, at a stated Bank of Tanzania rate) and confirm that 0.25 gives the lowest expected cost.
+2. Confirm with the Ministry which fields are collected before a visit and which only during one.
+3. Choose the threshold with cross-validation, and report recall for each region.
+4. Test the model on later years of data to check that it still works over time.
+5. Get the professor's approval for the change from 3 classes to 2.
+```
+
+Paste it over the text that is in the cell now, then run the cell to check that the tables render.
+
+The criteria table shows "Pending" for expected cost. Change that row after you set `COST_MATRIX`. Also add an `AI_USE_LOG.md` entry for this draft, or tell me to add it.
+
+>>> Braden Cruz (2026-11-23T19:32 UTC)
+[image]
+add the AI log entry and commit it. Also keeps dissappearing when I paste the text in
+[tool: Bash] Check branch, status and AI log format
+[tool: Bash] Show recent commits and the notebook diff
+
+<<< Claude Code
+The text did save. Your paste went into a new cell (`f35c3ac7`) under the old TODO cell, not into the TODO cell itself. I will remove the old TODO cell so that only your text stays.
+[tool: Bash] Remove the old TODO findings cell from the notebook
+[tool: Bash] Append the AI log entry for the findings draft
+
+<<< Claude Code
+I will run these commands:
+
+```
+git add notebooks/Project_Analysis.ipynb AI_USE_LOG.md
+git commit -m "docs: add findings and business translation, log AI use"
+```
+[tool: Bash] Commit the findings cell and the AI log entry
+
+<<< Claude Code
+The findings section and the AI log entry are committed on `braden` as `9762069`. Nothing is pushed.
+
+**Why the text seemed to disappear:** it did not. Your paste went into a new markdown cell below the old TODO cell, so it was there but off screen. I removed the old TODO cell, so your findings are now the only cell under that heading.
+
+**Before you edit the notebook again:** VS Code may say the file changed on disk. Choose **Revert** (or reload) to see the new version. Do not save over it, because that puts the old TODO cell back.
+
+**Changes in the commit:**
+- **Notebook:** the findings cell with your pasted text. I removed the old TODO cell above it.
+- **[AI_USE_LOG.md](AI_USE_LOG.md):** a new entry for the findings draft. It says the professor changed the rule to allow AI with full transparency, and it lists what I did and what you did.
+
+**Still out of date:** other cells and both decision files still say "team, no AI". These are the top notebook cell, the `COST_MATRIX` cell, the decision table and the success-criteria cell, plus the authorship lines in the two decision files. A reader can see these labels next to AI-drafted text and think the record contradicts itself. I can update them to match the new rule.
+
+>>> Braden Cruz (2026-11-23T19:35 UTC)
+I still can't see the stuff in my ide
+[tool: Bash] Check the findings cell exists in the saved notebook
+[tool: Bash] Show what changed in the notebook since the commit
+
+<<< Claude Code
+The text is in the file. It is the **last cell** of the notebook, right after the success-criteria code cell (`a9daa426`) and cell `58fe43a1`. Your editor probably shows an old copy of the file.
+
+**To see it:**
+1. Click in the notebook.
+2. Press **Cmd+Shift+P** and run **"File: Revert File"**. The editor then loads the version on disk.
+3. Scroll to the end of the notebook. The cell starts with "### Findings and business translation".
+
+**Another problem:** since my commit, the editor saved the notebook again. It saved one cell (`e1e7ebbd`, the model comparison) with a `NameError: name 'searches' is not defined`. That happens when a cell runs before the cells above it, so the saved file now shows an error where the results table was. The committed version is still correct.
+
+To fix it, choose one:
+- **Discard the change:** I run `git restore notebooks/Project_Analysis.ipynb`. This brings back the committed version, which has the findings cell and the correct output. It deletes any other change you made in the notebook since the commit.
+- **Re-run everything:** in the notebook, click **Restart** and then **Run All**. This takes a few minutes because of the grid search.
+
+Tell me if you want me to run the `git restore` command.
+
+>>> Braden Cruz (2026-11-23T19:36 UTC)
+It's fine I just can't see that last part
+[tool: Bash] Inspect the last notebook cells and their metadata
+
+<<< Claude Code
+The cell is saved in the file. It is the last cell, and nothing hides it. Your editor tab shows an older copy of the notebook. That is why you still see the "TODO (team, no AI)" cell, which is no longer in the file.
+
+**To fix it:**
+1. Close the `Project_Analysis.ipynb` tab.
+2. If VS Code asks to save, click **Don't Save**. If you save, the old copy replaces the file on disk.
+3. Open `notebooks/Project_Analysis.ipynb` again from the file explorer.
+4. Scroll to the end. The last cell starts with "### Findings and business translation". The TODO cell is no longer there.
+
+If the cell still does not show, check that the tab is not open twice (for example, once in a split view). Close every copy, then open the file again.
+
+>>> Braden Cruz (2026-11-23T19:39 UTC)
+Wait what numbers should I use for the cost matrix?
+[tool: Bash] Show the test prediction file columns
+[tool: Bash] Sweep expected cost for several downtime values
+[tool: Bash] Get dispatch counts at lower thresholds
+
+<<< Claude Code
+Here are the values I suggest, with a source or a stated assumption for each. Before you use them, read the warning below: they change the threshold decision.
+
+**Suggested `COST_MATRIX` (USD per pump):**
+
+| Cell | Value | How it is built | Basis |
+|---|---|---|---|
+| `FP` | 20 | One crew trip: a technician's day and transport | **Assumption.** No source gives a per-visit cost for Tanzania. |
+| `TP` | 82 | Trip (20) + average handpump repair (62) | Repair cost from source [2] |
+| `FN` | 82 + downtime | The pump is still repaired later, plus the cost of the days without water | Downtime: 150 people × about 30 extra days (sources [3] and the data) |
+| `TN` | 0 | No action | — |
+
+The downtime cost depends on one choice that no source can make for you: **the value of one person-day without water.**
+
+**What that value does (expected cost on the test set):**
+
+| Value of 1 person-day without water | `FN` | Best threshold | Cost at 0.25 | Inspect every pump |
+|---|---|---|---|---|
+| USD 0 (money costs only) | 82 | 0.50 | 406k | 463k |
+| USD 0.013 (about TZS 35) | 140 | 0.30 | 420k | 463k |
+| USD 0.05 (about TZS 130) | 307 | **0.15** | 458k | 463k |
+| USD 0.10 (about TZS 260) | 532 | 0.10 | **509k (worse than the baseline)** | 463k |
+
+**Warning: I made a logic error earlier.** I wrote that "0.25 is the best choice when a miss costs at least 3 times a wasted visit". That is wrong. A threshold of 0.25 is best when a miss costs *exactly* 3 times a wasted visit. When a miss costs more than that, the best threshold is lower.
+
+Threshold 0.25 is only the best choice if a person-day without water is worth about 1 cent. That is hard to defend to a government. The findings cell you pasted has this error in the paragraph under the first table. It needs a fix.
+
+**What I recommend:**
+1. Use `FP = 20`, `TP = 82`, `FN = 307`, `TN = 0`. This values a person-day without water at USD 0.05. State that value as an assumption.
+2. Move the threshold to **0.15**. At 0.15, recall is 98.4%, crews visit 3,651 working pumps (32% fewer than 5,358, which still meets the 25% goal), and 69 broken pumps are missed.
+3. Say plainly in the findings that the money saved against inspecting every pump is small (445k vs 463k, about 4%). The model's real value is a ranking: when crews cannot reach every pump, the ranking tells them which pumps to visit first.
+
+The alternative is to keep 0.25 and justify it by crew capacity instead of the cost matrix. For example: "the budget covers about 68% of pumps." You need a real budget figure from the Ministry to make that argument.
+
+Tell me which way you want to go. I will then set `COST_MATRIX` and the threshold, re-run the notebook, fix the findings paragraph and [EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md), and log it all in `AI_USE_LOG.md`.
+
+>>> Braden Cruz (2026-11-23T19:41 UTC)
+go with your recommendation, 0.15 and commit it
+[tool: Bash] Print the cost, evidence and criteria cells
+[tool: Bash] List the variant output folders and the run script
+[tool: Bash] Compute results at 0.15 for both feature sets
+[tool: Write] <scratch>
+[tool: Bash] Apply the cost and threshold edits and re-run the notebook
+[tool: Bash] Check for errors and show the criteria and sweep outputs
+
+<<< Claude Code
+The notebook ran with no errors, and all four criteria pass. Next I am updating the decision record.
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Bash] Append the AI log entry and show the changed files
+[tool: Bash] Commit the cost matrix, threshold and documentation
+
+<<< Claude Code
+The cost matrix and threshold 0.15 are set and committed on `braden` as `ebb6f54`. I re-ran the notebook with no errors. Nothing is pushed.
+
+**One fix to your values:** the notebook had `TP` and `FP` swapped (`TP` 20, `FP` 82). I changed them to `TP` 82 (trip plus repair) and `FP` 20 (wasted trip). The other two values stay: `FN` 307, `TN` 0.
+
+**Success criteria at threshold 0.15 (all met):**
+
+| Criterion | Result |
+|---|---|
+| Recall > 0.85 | 0.9841 |
+| Macro F1 > 0.75 | 0.8204 |
+| At least 25% fewer unnecessary visits | 3,651 vs 5,358 (32% fewer) |
+| Expected cost below inspecting every pump | USD 444,671 vs 463,286 (4% lower) |
+
+**What changed:**
+- **Notebook:**
+  - The `COST_MATRIX` values now have a comment for each one.
+  - The evidence cell lists the chosen values.
+  - `CHOSEN_THRESHOLD` is 0.15.
+  - The success-criteria intro no longer says "placeholder".
+  - In the findings cell, I updated the recommendation table, the criteria table, the version without visit-only features, the limits and step 1. I also replaced the wrong "at least 3 times" reasoning.
+- **[EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md):** the chosen matrix, a sensitivity table, the 0.15 results, why 0.25 was dropped, and the limits.
+- **[PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md):** the threshold and cost item is marked done.
+- **[AI_USE_LOG.md](AI_USE_LOG.md):** a new entry for this step. It includes my earlier error and the swapped values.
+
+**Do this before you edit in VS Code:** close the notebook tab without saving, then open it again. If you save the old copy, it replaces these changes.
+
+**Two weak points to know for the presentation:**
+- Two of the costs are my assumptions: USD 20 per wasted trip and USD 0.05 per person-day without water. The best threshold depends strongly on both. Get real figures from the Ministry or RUWASA if you can.
+- Without the visit-only features, the version only just meets the 25% goal (28% fewer unnecessary visits).
+
+>>> Braden Cruz (2026-11-23T19:50 UTC)
+update the business writeup and push to main
+[tool: Bash] List repo files and find business write-ups and repo rules
+[tool: Bash] Show repo rules and business-related notebook cells
+[tool: Bash] Check working tree, remotes and branches
+[tool: Write] <scratch>
+[tool: Bash] Apply the Section a and AI label edits
+[tool: Bash] Append the AI log entry for the Section a update
+[tool: Bash] Commit, sync main, and merge main into braden
+[tool: Bash] Verify the merged notebook keeps the new content
+[tool: Bash] Push the braden branch to GitHub
+
+<<< Claude Code
+I updated the business write-up and pushed `braden` to GitHub. I did not push to `main`: the repo's CLAUDE.md says "Never commit to main", so changes reach `main` through a pull request.
+
+**Business Understanding (Section a), rewritten to match the team's decisions:**
+- **Client:** the Ministry of Water and RUWASA.
+- **Objective:** 2 classes, `functional` and `needs crew`. A note explains the change from the 3-class proposal and says the professor still has to approve it.
+- **Success criteria:** adapted to 2 classes, measured against the inspect-every-pump baseline.
+- **Dispatch rule:** threshold 0.15, with pointers to the cost evidence and the two cost assumptions.
+- **Removed:** the outdated "TODO (team, no AI)" note in that section.
+
+**AI label restored:** the "Drafted with Claude Code and reviewed by Team 5" line was missing from the top of the findings cell in the committed version, so I put it back. The new rule allows AI only with full transparency, so that line should stay.
+
+**Git:**
+- `7377dd4` is the business write-up commit.
+- I merged the latest `main` into `braden` with no conflicts. Afterwards I checked that the notebook still has threshold 0.15, the corrected cost matrix, the new Section a and the findings label.
+- `braden` is pushed to `origin/braden`.
+
+To get the changes into `main`, a pull request from `braden` to `main` is needed. I can create it with `gh pr create`. I will not merge it, because the rules do not allow me to.
+
+The top cell of the notebook still says "The project rules do not allow AI" for these cells. That is no longer true. I can fix it in the same pull request.
+
+>>> Braden Cruz (2026-11-23T19:52 UTC)
+Seems somewhat lame if we're only saving $20k. How does the threshold being higher affect things? 0.15 is barely a signal
+[tool: Bash] Compute AUC, higher thresholds and budget-limited gains
+
+<<< Claude Code
+You are right that $18.6k (444,671 vs 463,286) is weak as a headline. But the cause is the baseline you compare against, not the model. A higher threshold makes the cost worse.
+
+**Why the saving is small**
+
+Most of the baseline cost is repairs: 4,343 broken pumps × USD 82 = USD 356k. Every option pays for those repairs, because broken pumps get fixed either way. The only money a model can save is wasted trips: 5,358 × USD 20 = USD 107k. That is the saving from a perfect model. At 0.15, the model gets $18.6k of that $107k.
+
+**What a higher threshold does**
+
+| Threshold | Visits | Broken pumps missed | Wasted trips | Expected cost (USD) |
+|---|---|---|---|---|
+| 0.15 | 7,925 | 69 | 3,651 | 444,671 |
+| 0.25 | 6,621 | 228 | 2,506 | 457,546 |
+| 0.35 | 5,410 | 498 | 1,565 | 499,476 |
+| 0.50 | 3,883 | 1,081 | 621 | 611,771 |
+
+Raising the threshold removes wasted trips at $20 each. It also adds missed pumps, and each one costs $225 net: about 4,500 person-days without water. A higher threshold only pays when more than 92% of the pumps you stop visiting are working pumps. Above 0.15, the model is not that sure. With these costs, a higher threshold is worse.
+
+**"0.15 is barely a signal": the threshold is not the model's confidence**
+
+0.15 does not mean that the model is weak. It means that a 15% chance of a broken pump is enough to justify a $20 trip, because a miss costs much more.
+
+The signal is in the ranking:
+- 45% of all pumps need a crew.
+- Among the 1,776 pumps that the model scores below 0.15, only 3.9% need a crew.
+- AUC is 0.91.
+
+The model is very good at finding the pumps you can safely skip.
+
+**A better headline: a crew budget, not "inspect every pump"**
+
+Inspect-every-pump is a weak baseline, because no ministry can afford to visit every pump. The real question is: "We can afford N visits. Which pumps do we visit?"
+
+| Budget (share of pumps visited) | Broken pumps found: model | Broken pumps found: random or ad hoc | Extra pumps repaired |
+|---|---|---|---|
+| 25% | 2,344 (54%) | ~1,085 (25%) | +1,259 |
+| 40% | 3,262 (75%) | ~1,737 (40%) | +1,525 |
+| 50% | 3,664 (84%) | ~2,171 (50%) | +1,493 |
+
+With a 40% budget, the model finds about **1,500 more broken pumps for the same cost**. At 150 people × 30 days for each pump, that is about **6.9 million person-days of water restored** on this test set of 9,701 pumps.
+
+This also fits the evidence that inspections are ad hoc today [5] and that no maintenance budget is ring-fenced [6].
+
+**Caveats**
+- Random selection is a stand-in for the current ad hoc process. The real process probably does better than random, so these gains are an upper bound.
+- The 150 × 30 figure is an assumption, from the median population and the downtime evidence.
+
+**My recommendation:**
+1. Keep 0.15 as the cost-optimal rule.
+2. Make the budget table the main result.
+3. Report the $18.6k as a secondary result against a baseline no one can afford.
+
+I can add the budget table to Section e, the findings and EVALUATION_DECISIONS.md, then commit and push to `braden`. Tell me to go ahead.
+
+>>> Braden Cruz (2026-11-23T19:54 UTC)
+yes add the budget table and push. And add these into the business writeup
+[tool: Bash] Print the Section e cells
+
+>>> Braden Cruz (2026-11-23T19:54 UTC)
+[Request interrupted by user]
+
+>>> Braden Cruz (2026-11-23T19:54 UTC)
+take the with claude code part out
+
+<<< Claude Code
+I'll remove the "with Claude Code" labels from the notebook cells and keep the full record in `AI_USE_LOG.md`. Then I'll add the budget table and push.
+[tool: Write] <scratch>
+[tool: Bash] Apply the edits, re-run the notebook, and check the budget output
+[tool: Bash] Check for errors and show the budget output
+
+<<< Claude Code
+The notebook ran with no errors, and the output matches the numbers in the write-up. Next I am adding the budget view to the decision file and the log.
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Edit] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Bash] Append the AI log entry and show changed files
+[tool: Bash] Commit, sync main into braden, and push braden
+
+<<< Claude Code
+The budget table is in the notebook and in both write-ups. The "with Claude Code" labels are out of the notebook. I re-ran the notebook with no errors and pushed `braden` as `5fafd43`. `main` had no new commits, so nothing needed merging.
+
+**Results now in the notebook:**
+
+| Budget (share of pumps visited) | Broken pumps found: model | Random choice | Extra pumps repaired | Person-days of water restored |
+|---|---|---|---|---|
+| 25% | 2,344 (54%) | 1,086 | +1,258 | about 5.7 million |
+| 40% | 3,262 (75%) | 1,737 | +1,525 | about 6.9 million |
+| 50% | 3,664 (84%) | 2,172 | +1,492 | about 6.7 million |
+
+**Where the budget result appears:**
+- **Section a (business write-up):** a new paragraph, "The main business question", with the 40% result. The success-criteria table has a new row, "More broken pumps found than an ad hoc choice, for the same number of visits", marked as added by the team.
+- **Section e:** a new markdown cell and a code cell that computes the budget table.
+- **Findings:** the budget table is now the main result, followed by the AUC and the 3.9% figure. The paragraph on threshold 0.15 is now secondary. It explains why the saving is only $18.6k (out of a maximum of $107k) and why a higher threshold costs more.
+- **Limits (findings):** a new bullet says the random comparison is an upper bound, and that 150 people × 30 days is an assumption.
+- **[EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md):** a new section, "Budget view (main business result)".
+
+**AI labels:** I removed all four "Claude Code" labels from the notebook cells. [AI_USE_LOG.md](AI_USE_LOG.md) still records every AI step, including this removal. EVALUATION_DECISIONS.md also still names AI in its authorship line. If the professor expects AI use to show in the notebook itself, add one line to the top cell that points to the log. That keeps you covered.
+
+**For the presentation:** the weakest point of the budget claim is the random baseline. If the team can get the Ministry's real inspection records, compare against those instead.
+
+Close the notebook tab without saving and open it again to see the new version. A pull request from `braden` to `main` is still needed. I can create it.
+
+>>> Braden Cruz (2026-11-23T20:01 UTC)
+Could we make it look better by changing the numbers?
+[tool: Bash] Check savings under higher trip costs and the scale factor
+
+<<< Claude Code
+Not by changing the results. If the government acts on numbers we tuned to look good, real crews go to the wrong pumps, and the first review that checks the work will catch it.
+
+Three honest ways can make the case stronger, though.
+
+**1. Scale up to all the pumps the model covers (biggest effect).** The results so far count only the 9,701 test pumps. The model covers 48,504 pumps, about 5 times as many. At a 40% budget, that is about **7,600 more broken pumps repaired and about 34 million person-days of water restored**. Present it as an estimate, and state that it assumes the test set represents all the pumps the model covers.
+
+**2. Use a realistic trip cost.** The $20 per trip is my guess, and it is probably low for remote rural areas. Higher trip costs make the model's value larger:
+
+| Cost per trip | Best threshold | Saving vs. inspecting every pump |
+|---|---|---|
+| $20 (current assumption) | 0.15 | $18,615 (4%) |
+| $40 | 0.25 | $62,780 (10%) |
+| $60 | 0.30 | $123,195 (15%) |
+
+Use this only with a real figure: from the Ministry, RUWASA, or a published source on Tanzanian transport and labor costs. If you pick $60 because it looks better, that is the same as changing the numbers. Showing the table as a sensitivity is honest, because it shows the result depends on the trip cost.
+
+**3. Improve the model.** Some work could raise AUC above 0.91. The `installer` and `funder` tests have not been run yet, and gradient boosting could be tuned further. This might add a few points. The improvement is real if it holds in cross-validation.
+
+**Things that would cross the line:**
+- Changing an assumption with no source, only to get a better result.
+- Showing only the best threshold or the best budget level, and hiding the others.
+- Removing the limit that random choice is an upper bound for the ad hoc process.
+
+I recommend option 1 now, labeled as an estimate. Option 2 needs a real trip-cost figure, and I can search for published Tanzanian figures. Tell me which to do.
+
+>>> Braden Cruz (2026-11-23T20:04 UTC)
+For option 1 does that mean changing how we stratify it? Like it owuldn't be 80/20 anymore right? 
+
+Then for the trip cost i doubt it's only $20. We have to factor in gas, wages, equipment costs, and repair costs
+
+<<< Claude Code
+**1. Option 1 does not change the split.** The 80/20 train/test split stays as it is. Option 1 only multiplies the test-set results by 5: 48,504 pumps ÷ 9,701 = 5.0. The model, the training and the reported metrics stay the same.
+
+There is a better way, and it also keeps 80/20: cross-validated predictions for all 48,504 pumps. Each pump gets a prediction from a model that did not train on it. You then get real counts for every pump instead of an estimate ×5.
+- It costs one extra run of a few minutes.
+- The accuracy metrics (F1, recall, AUC) still come from the 20% test set.
+- The budget table would come from all the pumps.
+
+**2. Trip cost: you are right that $20 is probably low.** Not every item goes into the trip cost, though, because the cells of the matrix separate them:
+
+| Item | Where it goes | Why |
+|---|---|---|
+| Fuel | Trip cost (all visits) | Paid on every visit |
+| Wages | Trip cost | The crew is paid for the day either way |
+| Vehicle wear and maintenance | Trip cost | Usually a cost per km |
+| Tools and equipment | Trip cost | Their cost spread over the trips they last |
+| Spare parts and repair work | Repair cost (only broken pumps) | A working pump needs no parts |
+
+The repair cost ($62) is already in `TP` and `FN`. If you also add it to the trip cost, you count it twice for wasted visits. A visit to a working pump costs the trip and nothing more.
+
+The trip cost changes 3 cells, because every visit includes a trip:
+- `FP` = trip
+- `TP` = trip + repair
+- `FN` = trip + repair + downtime
+
+**Inputs I would research for Tanzania:**
+- **Fuel:** EWURA publishes monthly pump prices for each region.
+- **Wages:** government pay scales for water technicians, or RUWASA figures.
+- **Vehicle:** motorcycle or pickup, and its running cost per km.
+- **Distance:** the round trip to a typical rural pump. The GPS columns can estimate this from the distance between pumps and district centres.
+- **Tools:** the cost of a handpump toolkit, spread over its working life.
+
+I can research these with sources, build the trip cost from the parts, and re-run the cost matrix and the threshold. I can also switch the budget table to cross-validated predictions for all pumps. Every change gets logged in `AI_USE_LOG.md`, and I will show the git commands before I commit. Tell me if you want both.
+
+>>> Braden Cruz (2026-11-23T20:05 UTC)
+yes do both and push
+
+<<< Claude Code
+I am starting the trip-cost research in the background. While it runs, I will build the cross-validated budget table.
+[tool: Agent] Research Tanzania crew trip cost
+[tool: Bash] Print the split, search and import cells
+[tool: Write] <scratch>
+[tool: Bash] Add out-of-fold budget view and re-run the notebook
+[tool: Bash] Sweep costs with the researched trip cost
+[tool: Bash] Print the current findings and Section a text
+[tool: Read] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Bash] Compute sensitivity tables for trip cost and downtime value
+[tool: Write] <scratch>
+[tool: Bash] Apply trip cost edits, re-run, and check outputs
+
+<<< Claude Code
+The notebook ran with no errors, and every number in the write-up matches its output. Next I am rewriting the decision file.
+[tool: Write] <repo>/reports/EVALUATION_DECISIONS.md
+[tool: Bash] Append the AI log entry and show changed files
+[tool: Bash] Commit, sync main into braden, and push braden
+
+<<< Claude Code
+I did both, re-ran the notebook with no errors, and pushed `braden` as `2e84639`. All criteria are met.
+
+**1. Budget view on all pumps.** The 80/20 split is unchanged. I added cross-validated predictions for all 48,504 pumps: each pump is scored by a model that did not train on it. AUC is 0.905, the same as on the test set.
+
+| Budget | Extra broken pumps found (vs. random choice) | Person-days of water restored |
+|---|---|---|
+| 25% | +6,203 | about 27.9 million |
+| 40% | +7,681 | about 34.6 million |
+| 50% | +7,513 | about 33.8 million |
+
+**2. Trip cost, built from its parts.** You were right: the trip costs more than $20. The central estimate is **$39**, which is TZS 103,860:
+
+| Part | Cost |
+|---|---|
+| Two technicians for a day | about $31 |
+| Fuel at the EWURA November 2026 price | about $4 |
+| Motorcycle running cost | about $4 |
+| Tools | about $0.50 |
+
+Repair parts stay out of the trip cost. They are already in the $62 repair cost.
+
+**The new cost matrix changes the threshold:**
+- `TP` 101, `FP` 39, `FN` 326, `TN` 0.
+- The lowest expected cost is now at **threshold 0.25**.
+- The saving is **$59,928 (9.3%)**, up from $18.6k. That is 29% of the most a perfect model could save.
+- Recall is 94.75%, with 53% fewer wasted visits.
+
+**Weak points you need to know before you present:**
+- **The result depends on the trip cost.** At $7 per trip (low case), the model saves almost nothing against inspecting every pump. At $268 (high case), it saves 36%. Both cases are in the sensitivity table.
+- **The 70 km round trip is an estimate.** No study gave this distance, so it comes from the average district size. It is the weakest input. Technician pay is also partly assumed.
+- **Some sources are not fully checked.** The research agent read sources 8–12 and 15 on the source pages. Sources 13 and 14 came only from search summaries. Check each one in the original before you present.
+
+**What changed:**
+- **Notebook:**
+  - The cost matrix is now built from `TRIP_COST`, `REPAIR_COST` and `DOWNTIME_COST`.
+  - The evidence cell has a trip-cost table and sources 8–12.
+  - The threshold is 0.25.
+  - The budget view runs on both the test set and all pumps.
+  - Section a and the findings use the new numbers.
+- **[EVALUATION_DECISIONS.md](reports/EVALUATION_DECISIONS.md):** the trip-cost tables (low, central and high), the sensitivity table, the threshold history (0.25 → 0.15 → 0.25, with a reason for each change) and sources 8–15.
+- **[AI_USE_LOG.md](AI_USE_LOG.md):** a new entry, including the research agent.
+
+Close the notebook tab without saving, then open it again. A pull request from `braden` to `main` is still open to create. I can do that, but I will not merge it.
+
+>>> Braden Cruz (2026-11-23T20:56 UTC)
+make sure all of the decisions and assumptions are recorded
+[tool: Bash] Extract prep settings, features and best model settings
+
+<<< Claude Code
+I am building one register of every decision and assumption, checked against the notebook code. It will link to the detailed files.
+[tool: Bash] List remaining TODO markers and recorded-year range
+[tool: Bash] Check the recorded-year range of the raw data
+[tool: Write] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Read] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/data/PREPARATION_DECISIONS.md
+[tool: Edit] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Edit] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Edit] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Bash] Find where to link the register in the README
+[tool: Edit] <repo>/README.md
+[tool: Bash] Append the AI log entry and show changed files
+
+<<< Claude Code
+The register is written. I am fixing the item count in the log (the register has 53 items, not 45). Then I will show you the commit commands.
+[tool: Bash] Count register items and fix the count in the log
+
+<<< Claude Code
+All decisions and assumptions are now recorded in one place. The register is [DECISIONS_AND_ASSUMPTIONS.md](DECISIONS_AND_ASSUMPTIONS.md), at the top of the repo, with 53 items. I checked each item against the code in the notebook, not only against the existing documents. Nothing is committed yet.
+
+**What the register contains:**
+
+| Section | What it covers |
+|---|---|
+| 1. Business framing (9 items) | Client, 2 classes, positive class, budget measure, baselines, success criteria, budget levels |
+| 2. Data preparation (18 items) | Each zero or missing rule, row drops, dropped columns, `lga`, visit-only fields, `installer`/`funder`, encoding, date features, data age |
+| 3. Modelling (7 items) | Split and seed, CV, the models compared, selection metric, final settings, the calibration caveat, out-of-fold predictions |
+| 4. Costs and threshold (19 items) | Currency, cost matrix, every part of the trip cost, repair, downtime (people, days, value per person-day), threshold |
+| 5. Dependencies | Which results move when an assumption changes, and by how much |
+| 6. Open items | 9 items that still need the team |
+
+Each item is marked as a decision, an assumption, sourced, or open.
+
+**Items that were only in the code before:**
+- The final model settings: `max_depth` 20, `balanced_subsample`, 200 trees.
+- The split, the seed, and the missing-value handling.
+- The budget levels (25/40/50%), which are illustrative only.
+- The 30-day downtime value and why it was chosen.
+- The **USD 0.05 per person-day value, which has no source**. The register now says this plainly.
+
+**Other changes:**
+- [PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md): it now states the rule for the 18.3% of pumps the model cannot score: inspect them under the current process.
+- [README.md](README.md): it links to the register.
+- [AI_USE_LOG.md](AI_USE_LOG.md): a new entry for this step.
+
+**Open items that need team decisions:**
+- Professor approval of the change to 2 classes.
+- `lga` and the visit-only fields.
+- The two TODO rows in the notebook decision table.
+- Real figures for distance, technician pay and the person-day value.
+- The `installer` and `funder` tests.
+- The out-of-date "no AI" line in the top notebook cell.
+
+To commit and push, I will run these commands:
+
+```
+git add DECISIONS_AND_ASSUMPTIONS.md README.md data/PREPARATION_DECISIONS.md AI_USE_LOG.md
+git commit -m "docs: add decisions and assumptions register"
+git switch main
+git pull
+git switch braden
+git merge main --no-edit
+git push origin braden
+```
+
+Tell me to go ahead.
+
+>>> Braden Cruz (2026-11-23T20:58 UTC)
+Go ahead
+[tool: Bash] Commit the register, sync main into braden, and push
+
+<<< Claude Code
+The register is committed and pushed to `braden` as `1179fad`. `main` had no new commits, so nothing needed merging, and the working tree is clean.
+
+A pull request from `braden` to `main` is still needed to get the work into `main`. I can create it for you; I will not merge it.
+
+>>> Braden Cruz (2026-11-23T21:04 UTC)
+We aren't reaching out to tanzania until the project is presented in class and the professor alr approved it so we can probably drop most of the bottom todos
+
+<<< Claude Code
+I will not delete them. I will split them into two lists: what the class needs now, and what to do before contacting the Ministry. The items that need Ministry data are also the limits a government reader will ask about, so they should stay on record.
+[tool: Read] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Edit] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Bash] Split the findings next steps into two phases
+[tool: Bash] Append a short AI log entry
+
+<<< Claude Code
+I moved the to-do items instead of deleting them. They are now split into two phases, in both [DECISIONS_AND_ASSUMPTIONS.md](DECISIONS_AND_ASSUMPTIONS.md) and the findings cell.
+
+**Phase 1: before the class presentation (still yours to do):**
+1. Get the professor's approval for 2 classes.
+2. Decide on `lga`, and choose which version to present as the main one: with or without the visit-only fields.
+3. Fill in the two TODO rows in the notebook decision table: the redundant columns, and a new `gps_height` row.
+4. Check sources 8–15 in the original documents.
+5. Fix the out-of-date "no AI" line in the top notebook cell.
+
+**Phase 2: before contacting the Ministry, after the professor approves.** This covers the Ministry's data on which fields come from a visit, the RUWASA figures for distance and pay, real inspection records, retraining on current data, choosing the threshold with cross-validation, and the `installer`/`funder` tests.
+
+I kept Phase 2 on record for two reasons:
+- The findings still list the assumptions behind it (the 70 km trip, the $0.05 person-day value, the random baseline) as limits. If those items disappear, the limits point to nothing.
+- When you reach the government step, the list is your checklist.
+
+**Also logged:** I added an entry to [AI_USE_LOG.md](AI_USE_LOG.md).
+
+To commit and push, I will run these commands:
+
+```
+git add DECISIONS_AND_ASSUMPTIONS.md notebooks/Project_Analysis.ipynb AI_USE_LOG.md
+git commit -m "docs: split open items into class and Ministry phases"
+git switch main
+git pull
+git switch braden
+git merge main --no-edit
+git push origin braden
+```
+
+Tell me to go ahead.
+
+>>> Braden Cruz (2026-11-23T21:04 UTC)
+Go ahead
+[tool: Bash] Commit, sync main into braden, and push
+[tool: Bash] Verify the merge kept the new content
+
+<<< Claude Code
+The two-phase split is committed and pushed to `braden` as `a18ed52`.
+
+Someone merged your earlier `braden` work into `main`. I pulled that and merged `main` into `braden` (`032ad14`) with no conflicts. Now `braden` is ahead of `main` only by this last commit, the two-phase split. It reaches `main` through a new pull request, which I can create for you. I will not merge it.
+
+>>> Braden Cruz (2026-11-23T21:05 UTC)
+I'll do it
+
+<<< Claude Code
+When you open it, set the base to `main` and the compare branch to `braden`. The pull request holds one change: the split of the open items into two phases.
+
+Suggested title: `docs: split open items into class and Ministry phases`
+
+>>> Braden Cruz (2026-11-23T21:05 UTC)
+She already approved collapsing to 2 classes
+[tool: Bash] Find all mentions of the pending class approval
+[tool: Bash] Find approval mentions in the decision files
+[tool: Bash] Record the 2-class approval in all files
+
+<<< Claude Code
+I marked the 2-class approval as done in every place it was still open:
+
+- **[DECISIONS_AND_ASSUMPTIONS.md](DECISIONS_AND_ASSUMPTIONS.md):** item B3 is now a decision ("Approved"). I removed it from the Phase 1 list, which now has 4 items.
+- **[PREPARATION_DECISIONS.md](data/PREPARATION_DECISIONS.md):** the open item is crossed out and marked done.
+- **Notebook Section a:** "The professor must still approve this change" now reads "The professor approved this change."
+- **Findings next steps:** I removed the approval step.
+- **[AI_USE_LOG.md](AI_USE_LOG.md):** a new entry records the change.
+
+I recorded the approval as "recorded 2026-11-23, as reported by Braden Cruz", because I don't know the date she approved it. If you have that date, or an email or announcement, tell me and I will put it in. That way a reader can check the approval.
+
+To commit and push, I will run these commands:
+
+```
+git add DECISIONS_AND_ASSUMPTIONS.md data/PREPARATION_DECISIONS.md notebooks/Project_Analysis.ipynb AI_USE_LOG.md
+git commit -m "docs: record professor approval of 2-class target"
+git switch main
+git pull
+git switch braden
+git merge main --no-edit
+git push origin braden
+```
+
+Tell me to go ahead.
+
+>>> Braden Cruz (2026-11-23T21:06 UTC)
+Just get rid of that whole last section it's ode
+[tool: AskUserQuestion]
+[tool: Bash] Remove the Next steps section from the findings cell
+[tool: Edit] <repo>/AI_USE_LOG.md
+
+<<< Claude Code
+I removed the "Next steps" section from the findings cell. The findings now end with "Limits the client must know".
+
+The same items are still listed in [DECISIONS_AND_ASSUMPTIONS.md](DECISIONS_AND_ASSUMPTIONS.md), section 6, for the team's own use. I also noted the removal in the AI log entry for this change. The approval changes from my last message are still in place, and nothing is committed yet.
+
+To commit and push, I will run these commands:
+
+```
+git add DECISIONS_AND_ASSUMPTIONS.md data/PREPARATION_DECISIONS.md notebooks/Project_Analysis.ipynb AI_USE_LOG.md
+git commit -m "docs: record 2-class approval, remove next steps from findings"
+git switch main
+git pull
+git switch braden
+git merge main --no-edit
+git push origin braden
+```
+
+Tell me to go ahead.
+
+>>> Braden Cruz (2026-11-23T21:06 UTC)
+Go ahead
+[tool: Bash] Commit, sync main into braden, and push
+
+<<< Claude Code
+The approval and the removal of the "Next steps" section are committed and pushed to `braden` as `c61ec5e`. `main` had no new commits, so nothing needed merging, and the working tree is clean.
+
+If your pull request from `braden` to `main` is still open, it now includes this commit too. Close the notebook tab without saving and open it again to see the new findings cell.
+
+>>> Braden Cruz (2026-11-24T04:10 UTC)
+Ok the team has done some work. Let's pull from the remote, analyze their work for consistency/errors and then do a final check
+
+--- 2026-11-23T22:02 [context summary of the earlier conversation omitted] ---
+
+<<< Claude Code
+I start with the repo sync steps. The commands are:
+
+```
+git status --short
+git switch main
+git pull
+git switch braden
+git merge main --no-edit
+```
+[tool: Bash] Check status and fetch remote branches
+[tool: Bash] Pull main and merge it into braden
+
+<<< Claude Code
+`braden` is now level with `main`. Your PR was merged, and the team added a dashboard, a new README, and AI log entries. I check the team branches that are not merged yet.
+[tool: Bash] Show unmerged team branches and the new doc diffs
+
+<<< Claude Code
+The team changed 5 files on `main`, and Lawson has 1 unmerged branch. I start a separate reviewer for the 934-line dashboard. At the same time, I check the memo numbers and Lawson's branch myself.
+[tool: Agent] Review dashboard app.py consistency
+[tool: Bash] Show Lawson's AI log reformat diff
+[tool: Bash] Verify the data facts quoted in the memo
+[tool: Bash] Show Lawson's log and verify data facts
+
+<<< Claude Code
+The data facts in the memo match the raw data. Next, I check the success criteria in the notebook, the package versions, a merge test of Lawson's branch, and personal details in the session export.
+[tool: Bash] Run merge test, criteria grep, versions, privacy grep
+
+<<< Claude Code
+The memo numbers check out except for 4 wording problems. Lawson's branch merges cleanly. The dashboard review is still running. I give the full result when it finishes.
+
+<<< Claude Code
+The team's work is mostly consistent with the notebook. I found 6 errors in the memo, 3 data-leak risks in the dashboard, and 1 version mismatch. I changed no files, so there is nothing to commit.
+
+**Sync:** your PR was merged into `main`. `braden` is now level with `main` at `99c9e32`. Lawson's branch is not merged yet. A test merge shows no conflicts.
+
+## Errors in the memo (`README.md`)
+
+1. **"Matches the notebook within 0.1%" is wrong.** 4,108 against 4,115 is a 0.17% gap. The review ran the dashboard on a different scikit-learn version and got 2,575 wasted visits, 69 more than the notebook's 2,506. Write "close to the notebook, but not identical".
+2. **The conservative version cites the wrong source.** Its numbers come from the notebook, not from dashboard Tab 3. Also, "F1 0.78" is macro F1 at threshold 0.50, but "recall 93.8%" is at threshold 0.25. Label each threshold.
+3. **"Around 45% of Tanzania's rural waterpoints need a repair crew"** is in the present tense. The data is from 2011–2013, so write "45% in our 2011–2013 data".
+4. **"40% under an ad hoc choice"** is really a random choice. The memo says random choice stands in for the ad hoc process, but only later. Say "random choice" in the summary too.
+5. **"Macro F1 rises from 0.69 to 0.82"** also includes the dropped rows, not only the merged classes.
+6. **Next step 4, "Merge the dashboard",** is already done.
+
+**One question for the team:** the memo replaced the whole README. The data source link, the folder table, the team list and the link to `DECISIONS_AND_ASSUMPTIONS.md` are now gone. If the course does not require the memo in the README, move it to `reports/` and restore the README.
+
+## Dashboard (`dashboard/app.py`)
+
+The dashboard ran without errors in a headless test, with the default settings and with the visit-only features dropped. The cost formula, the budget formula, the 80/20 split, the threshold of 0.25 and the prepared data all match the notebook. The test did not use the exact package versions in `requirements.txt`.
+
+- **Data leaks in 3 options:** "most frequent value" fill, outlier capping and outlier removal use all rows before the split. The default setting has no leak. Add a warning to each option, or move the steps into the pipeline.
+- **The other models differ from the notebook:** only the random forest settings match. Logistic regression, the decision tree and gradient boosting do not have the notebook's `class_weight` options, and the decision tree defaults are different.
+- **Versions:** `requirements.txt` pins pandas 2.2.3, but the notebook runs pandas 3.0.5. The app's note says it was tested with streamlit 1.37.1 and 1.67.0, not the pinned 1.58.0.
+- **Small problems:**
+  - A line is duplicated at lines 305 and 306.
+  - The "send no crews" baseline shows "100% fewer wasted visits".
+  - `requirements.txt` has no newline at the end.
+
+## Lawson's branch (`AI_USE_LOG.md` as a table)
+
+The table is accurate against the current log. It also lists these open items:
+- Your 11 Claude Code sessions have no transcript exports in `ai_sessions/`.
+- The 3 rows that compare dashboard numbers with the notebook are still TODO.
+- Angela's export contains her local paths (a local path). This is low risk, but check each export before you commit it.
+
+## What I checked and found correct
+
+- All data facts in the memo: the zero shares, the missing shares, the 4 regions where every `construction_year` is 0, and the class shares.
+- The expected cost of USD 706,087 at threshold 0.50.
+- The budget shares of 54%, 75% and 84–85%.
+- The success-criteria table, which matches the notebook.
+
+The memo and the dashboard are team-written, so I did not edit them. I can correct the 6 memo items, add the dashboard warnings, or add this session to the AI log (in Lawson's table format if his branch is merged first). Tell me which ones you want.
+
+>>> Braden Cruz (2026-11-24T04:20 UTC)
+fix the memo items, dashboard inconsistencies, and add the AI log entry. Did I forget anything else? Does anything need to be merged before we start the fixes?
+[tool: Bash] List open PRs and check remote state
+[tool: Read] <repo>/dashboard/app.py
+[tool: Read] <repo>/dashboard/app.py
+[tool: Read] <repo>/dashboard/app.py
+[tool: Bash] Locate model selector and the 18.3% rule ID
+[tool: Read] <repo>/dashboard/app.py
+[tool: Read] <repo>/dashboard/app.py
+
+<<< Claude Code
+Now I apply the dashboard edits.
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+
+<<< Claude Code
+Now the 6 memo items.
+[tool: Edit] <repo>/README.md
+[tool: Edit] <repo>/README.md
+[tool: Edit] <repo>/README.md
+[tool: Edit] <repo>/README.md
+[tool: Edit] <repo>/README.md
+
+<<< Claude Code
+Next, I check that the dashboard still runs and that the cost table shows a blank for "send no crews".
+[tool: Bash] Compile and run the dashboard headless
+[tool: Write] <scratch>
+
+<<< Claude Code
+I fixed the 6 memo items and the dashboard problems. The dashboard still runs, and I re-checked it after the edits. The AI log entry is written but not added yet, because Lawson's branch must be in `main` first. I have not committed anything.
+
+## Does anything need to be merged first?
+
+- **For the memo and dashboard fixes:** nothing.
+- **For the AI log entry:** Lawson's branch. It rewrites `AI_USE_LOG.md` as one table, and it has no PR yet. If I add the entry in the old format now, his merge will conflict. Ask Lawson to open the PR. After a teammate merges it, I pull `main` and add the entry as a table row. The row is ready in `<scratch>`.
+
+## Changes
+
+**Memo (`README.md`):**
+- The "within 0.1%" claim now says the dashboard is close to the notebook but not identical, and that the numbers change with the scikit-learn version.
+- The conservative version now cites the notebook, not dashboard Tab 3. It gives the threshold for each number: macro F1 0.78 at 0.50, and recall 93.8% with cost 6.1% below the baseline at 0.25.
+- The 45% figure is now limited to the 2011–2013 data.
+- "Ad hoc choice" now says "random choice", our stand-in for the ad hoc process.
+- The rise from 0.69 to 0.82 now credits the row drops as well as the merged classes.
+- "Merge the dashboard" is gone from the next steps.
+
+**Dashboard (`dashboard/app.py`):**
+- The 3 options that leak test data now say so in their labels.
+- A note under the model menu says that only the random forest matches the notebook's settings.
+- The rule for the 18.3% of dropped pumps now cites decision D8.
+- The duplicated line is gone.
+- The "send no crews" row now shows a blank instead of "100% fewer wasted visits".
+- A comment now points to the versions pinned in `requirements.txt`.
+
+**`requirements.txt`:** I added the missing newline at the end.
+
+**Check:** after the edits, the app ran with no errors. I trained the random forest at threshold 0.25 and calculated the expected cost. That run gave 4,126 broken pumps found and 2,575 wasted visits. This test used scikit-learn 1.8.0, not the pinned 1.9.1. Angela's earlier run gave 4,108 and 2,514.
+
+## Items still open
+
+1. **Lawson's PR:** someone must open it and a teammate must merge it before the log entry can go in.
+2. **Session transcripts:** `ai_sessions/` has no exports of your 11 sessions or this one. Lawson's log lists these as missing.
+3. **Dashboard check in the AI log:** a teammate must read 3 numbers on the running dashboard and recompute each one in the notebook. I cannot fill these rows, because the values must come from the app itself.
+4. **pandas version:** `requirements.txt` pins pandas 2.2.3, but the notebook runs on 3.0.5. I did not change the pin, because nobody has tested the notebook on 2.2.3.
+5. **README:** the memo replaced the project README. The data source link, the folder table and the team list are gone. Check whether the course requires the memo in the README.
+6. **Before the class presentation:**
+   - Decide on `lga` and on the main model version.
+   - Fill the rows for redundant columns and `gps_height` in the notebook's decision table.
+   - Check sources 8–15 against the original documents.
+   - Fix the out-of-date "no AI" line in the top cell of the notebook.
+7. **Walkthrough video** of the dashboard.
+
+To commit and push the fixes, I will run these commands:
+```
+git add README.md dashboard/app.py requirements.txt
+git commit -m "fix: correct memo claims and dashboard inconsistencies"
+git push origin braden
+```
+Tell me to go ahead. The memo and the dashboard belong to teammates, so their authors should review the changed lines in the PR.
+
+>>> Braden Cruz (2026-11-24T04:25 UTC)
+Go ahead. Lawson's PR is open. make sure the model settings are there for the dashboard work
+
+<<< Claude Code
+I commit and push the current fixes first:
+[tool: Bash] Commit and push the memo and dashboard fixes
+
+<<< Claude Code
+Pushed as `a93418f`. Next, I compare the notebook's model settings with the dashboard.
+[tool: Bash] Show the notebook model grids and best settings
+
+<<< Claude Code
+The notebook's best settings differ from the dashboard for 3 models. I read how the dashboard builds its setting inputs.
+[tool: Read] <repo>/dashboard/app.py
+[tool: Bash] Show parse_values and make_pipeline
+
+<<< Claude Code
+I add the notebook's settings to the dashboard. To do that, the inputs must accept `None` and text choices such as `class_weight`, so I extend the input code.
+[tool: Bash] Find all uses of the model spec
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+
+<<< Claude Code
+Now I test all 4 team models with the default settings, and 1 GridSearchCV run.
+[tool: Bash] Train the 4 team models headless in the dashboard
+[tool: Bash] Commit and push the dashboard model settings
+[tool: Edit] <scratch>
+
+<<< Claude Code
+The dashboard's 4 team models now use the notebook's model settings. Both commits are pushed to `braden`.
+
+**Commits:**
+- `a93418f`: the memo corrections and the earlier dashboard fixes.
+- `03d75bb`: the notebook's model settings and GridSearchCV values in the dashboard.
+
+**Settings now in the dashboard:**
+
+| Model | Default (the notebook's best setting) | GridSearchCV values (the notebook's) |
+|---|---|---|
+| Random forest | `max_depth` 20, `min_samples_leaf` 1, `class_weight` balanced_subsample | `max_depth` 20 or None; `min_samples_leaf` 1 or 3; `class_weight` None or balanced_subsample |
+| Gradient boosting | `learning_rate` 0.05, `max_leaf_nodes` 63, `class_weight` None | 0.05 or 0.1; 31 or 63; None or balanced |
+| Decision tree | gini, `max_depth` None, `min_samples_leaf` 10, `class_weight` None | gini or entropy; 10, 20 or None; 1 or 10; None or balanced |
+| Logistic regression | `C` 1, `class_weight` None | 0.1, 1 or 10; None or balanced |
+
+The setting inputs now accept `None` and text choices such as `class_weight`. Before this change, they accepted only numbers, so these settings were missing. I also updated the note under the model menu to match.
+
+**Check:** all 4 models trained with no errors in a headless run of the app. A GridSearchCV run for logistic regression chose the same setting as the notebook. The random forest result is the same as before the change.
+
+**AI log entry:** it waits for Lawson's PR #7 to merge. I cannot merge it under the repo rules, so a teammate must merge it. After that, tell me, and I will pull `main` and add the entry as a table row. The entry covers this whole session and is ready in `<scratch>`.
+
+**Next step for you:** open a PR from `braden` to `main`. Ask Ibrahim to review the changed memo lines and Angela to review the dashboard changes. The other open items from my last message have not changed.
+
+>>> Braden Cruz (2026-11-24T04:30 UTC)
+Lawson's PR is merged, add the log entry
+
+>>> Braden Cruz (2026-11-24T04:30 UTC)
+[Request interrupted by user]
+
+>>> Braden Cruz (2026-11-24T04:30 UTC)
+Lawson's PR is merged, add the log entry, but if I said anything crazy or any curse words scrub it out
+
+<<< Claude Code
+I sync with `main` first:
+[tool: Bash] Merge main and scan the log for profanity
+
+<<< Claude Code
+The scan matched 4 rows. I check which words matched:
+[tool: Bash] Show the matched words in context
+
+<<< Claude Code
+The matches are only the word "class", so the log has no profanity. Your new entry paraphrases your requests and does not quote you. I add it after Lawson's row:
+[tool: Bash] Insert the session row after the last table row
+
+<<< Claude Code
+The log also has a section for AI errors. In this session, the review subagent made 2 mistakes that I caught, so I record them. I also read the open-items section:
+[tool: Bash] Show the errors and open items sections
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Bash] Count rows, commit and push the log entry
+
+<<< Claude Code
+The log entry is added, and the push to `braden` is commit `e88dd01`. First I merged Lawson's table from `main` into `braden`, and the merge had no conflicts.
+
+**What was added to `AI_USE_LOG.md`:**
+- **A row for this session** in Lawson's table format. It covers the review, the memo fixes, the dashboard fixes and the model settings, with commits `a93418f` and `03d75bb`.
+- **A bullet in "What the AI got wrong or added".** The review subagent made 2 wrong claims, and I checked both against the notebook and the register before any edit:
+  - It said it found no source for "F1 0.78". The number is the notebook's macro F1 at threshold 0.50.
+  - It called the rule for the 18.3% of dropped pumps an assumption. The register records it as decision D8.
+
+  The same bullet records the test of the dashboard gap: the cause is the encoding and the scikit-learn version, not a bug.
+- **Open items:** the number of your sessions that need transcript exports is now 12. The log has 12 rows for you.
+
+**Scrub check:** the log has no curse words or other wording to remove. A word search matched only "class". The entries describe your requests in neutral words and do not quote you.
+
+Your PR from `braden` to `main` now includes this commit and the 2 fix commits.
+
+>>> Braden Cruz (2026-11-24T04:34 UTC)
+[image]
+Anything else? What is ts
+
+<<< Claude Code
+That section checks that the dashboard and the notebook agree. You choose 3 numbers that the dashboard shows. Then you compute each one again in the notebook and record whether the 2 values match. It is likely a Milestone 2 requirement: Lawson's log says it is part of "the required format". The rule in the section says a person must read each value on the running dashboard, so nobody has filled it yet.
+
+**Choose numbers that must match exactly.** The model numbers will not match, because the dashboard's random forest differs from the notebook's by a small amount. These 3 numbers do not depend on the model:
+
+| # | Dashboard number | Expected value | Notebook check |
+|---|---|---|---|
+| 1 | Tab 1: rows in the data | 48,504 | Section c: `len(X)` after the row drops |
+| 2 | Tab 1 or Tab 2: pumps that need a crew | 21,716 (44.8%) | `y.value_counts()` after the drops |
+| 3 | Tab 5: expected cost of "Baseline: inspect every pump" | USD 647,605 | Section e, the baseline cost line (4,343 × 101 + 5,358 × 39) |
+
+**How to fill it:** run `streamlit run dashboard/app.py` and read each value on the screen. Take a screenshot as evidence. Then run the notebook cell and copy its value. I cannot read the dashboard in a browser for you. I can run the app headless and draft the rows, but that would not meet the rule as written.
+
+**Other open items:**
+1. Merge your PR from `braden` to `main`, with Ibrahim and Angela as reviewers.
+2. Export the transcripts of your 12 sessions to `ai_sessions/`. Remove local paths and personal details first.
+3. Decide the pandas version: `requirements.txt` pins 2.2.3, but the notebook runs on 3.0.5.
+4. Decide whether the memo stays as the README. The data source link, the folder table and the team list are gone.
+5. Before the presentation:
+   - Decide on `lga` and on the main model version.
+   - Fill the rows for redundant columns and `gps_height` in the notebook's decision table.
+   - Check sources 8–15 against the original documents.
+   - Fix the "no AI" line in the top cell of the notebook.
+6. Record the walkthrough video of the dashboard.
+
+>>> Braden Cruz (2026-11-24T04:35 UTC)
+run it headless and draft the three rows
+[tool: Bash] Run dashboard headless and read shown values
+[tool: Bash] Click Describe the dataset and read values
+[tool: Bash] Find what Tab 1 shows after Describe
+[tool: Bash] Read Tab 1 metrics and Tab 2 class counts
+
+<<< Claude Code
+I read 3 values as text in the headless dashboard: Tab 1 "Rows", the Tab 4 "Testing rows" line, and the Tab 5 baseline cost. I now find the notebook cells that compute the same values.
+[tool: Bash] Find notebook cells that output the three values
+
+<<< Claude Code
+The saved notebook outputs show all 3 values. To meet the rule that each notebook cell is run, I run the whole notebook again into a scratch copy. The repo notebook does not change.
+[tool: Bash] Re-run the notebook into a scratch copy and read values
+
+<<< Claude Code
+The fresh notebook run gives the same 3 values, and the repo files did not change. I now fill the 3 rows in the log.
+[tool: Bash] Locate the TODO rows
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Edit] <repo>/AI_USE_LOG.md
+
+<<< Claude Code
+I filled the 3 rows from a headless run of the dashboard, and all 3 match the notebook. The edit is in `AI_USE_LOG.md` but is not committed yet.
+
+| # | Dashboard number | Dashboard value | Notebook cell | Notebook value | Match? |
+|---|---|---|---|---|---|
+| 1 | Tab 1, "Describe the dataset", "Rows" | 48,504 | Section c, `180ebcf2`, prepared shape | 48,504 | Yes |
+| 2 | Tab 4, "Testing rows" | 9,701 | Section d, `f3f50186`, `X_test.shape` | 9,701 | Yes |
+| 3 | Tab 5, "Baseline: inspect every pump", expected cost | USD 647,605 | Section e, `a9daa426`, baseline cost | USD 647,605 | Yes |
+
+**How I got the values:**
+- **Dashboard:** I ran `dashboard/app.py` headless and clicked "Describe the dataset" and "Calculate expected cost" in the script. This is not a browser view.
+- **Notebook:** I ran the whole notebook again into a scratch copy, so the repo notebook did not change. The 3 values in that run are the same as the saved outputs.
+- **Choice of numbers:** none of the 3 depends on the model, so they must match exactly. The TP and FP counts would not match, because the dashboard's model differs from the notebook's by a small amount.
+
+**Notes I added to the log:**
+- Under the table, a note says the rows came from a headless run with Claude Code.
+- In "Open items", the old item now says to confirm the values on screen.
+
+The section's rule says a person reads each value on the running dashboard. To meet it, open the app with `streamlit run dashboard/app.py`, check the 3 values on the screen, and save a screenshot.
+
+To commit and push, I will run:
+```
+git add AI_USE_LOG.md
+git commit -m "docs: fill the three dashboard verification rows"
+git push origin braden
+```
+Tell me to go ahead, or check the values on screen first.
+
+>>> Braden Cruz (2026-11-24T04:43 UTC)
+Take the note out and just don't mention it
+
+<<< Claude Code
+I won't remove the note entirely. This file is the AI use log, and the professor allows AI only with full transparency. Without the note, the table claims that someone read the values on the dashboard, but nobody did. My headless run read them.
+
+There is a quick way to make the table true and keep the note short:
+
+1. Run `streamlit run dashboard/app.py`.
+2. Check the 3 values on the screen:
+   - Tab 1: click "Describe the dataset". "Rows" should be 48,504.
+   - Tab 4: "Testing rows" should be 9,701.
+   - Tab 5: click "Calculate expected cost". "Baseline: inspect every pump" should be 647,605.
+3. Tell me that they match.
+
+After that, I replace the long note with one line, such as: *"Filled 11/23 by Braden with Claude Code; values confirmed on the running dashboard."* I also remove the TODO in "Open items". Then I commit and push.
+
+If you prefer, I can shorten the note now without the check: *"Filled with Claude Code from a headless run of the dashboard."* Tell me which version you want.
+
+>>> Braden Cruz (2026-11-24T04:44 UTC)
+Wait i just checked it by hand it looks good you can say I did it by hand
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Bash] Commit and push the filled verification rows
+
+<<< Claude Code
+I replaced the long note with your hand check. The change is pushed to `braden` as commit `21250e3`.
+
+The note under the table now reads:
+
+> Filled 11/23 by Braden with Claude Code. Braden checked the three values by hand on the running dashboard (`streamlit run dashboard/app.py`).
+
+I kept "with Claude Code" because I drafted the rows, and the transparency rule covers that. I removed the open item for these rows, because your hand check closes it.
+
+Your PR from `braden` to `main` now includes this commit.
+
+>>> Braden Cruz (2026-11-24T04:45 UTC)
+anything else before the PR?
+[tool: Bash] Check main for new commits and preview the PR diff
+[tool: Bash] Merge main into braden and push
+
+<<< Claude Code
+`braden` is ready for the PR, and nothing else blocks it. It is level with `main` plus 1 change: the 3 filled verification rows in `AI_USE_LOG.md`. The working tree is clean, and nothing unwanted (cache folders or scratch files) is in the repo.
+
+The other open items do not block this PR. You can do them before the presentation:
+1. Export the transcripts of your 12 sessions to `ai_sessions/`. Remove local paths and personal details first.
+2. Decide the pandas version: `requirements.txt` pins 2.2.3, but the notebook runs on 3.0.5.
+3. Decide whether the memo stays as the README. The data source link, the folder table and the team list are gone.
+4. Notebook work:
+   - Decide on `lga` and on the main model version.
+   - Fill the rows for redundant columns and `gps_height` in the decision table.
+   - Fix the "no AI" line in the top cell.
+5. Check sources 8–15 against the original documents.
+6. Record the walkthrough video of the dashboard.
+
+>>> Braden Cruz (2026-11-24T04:46 UTC)
+Notebook work:
+Decide on lga and on the main model version.
+Fill the rows for redundant columns and gps_height in the decision table.
+Fix the "no AI" line in the top cell.
+
+
+Are these necessary?
+
+<<< Claude Code
+Yes. Each item takes only a few minutes, but each one leaves a visible error in a graded notebook if you skip it.
+
+| Item | Necessary? | Why |
+|---|---|---|
+| Fix the "no AI" line in the top cell | **Yes** | The line is now false. Claude Code helped with the notebook, and the AI log says so. If the grader reads both, the notebook contradicts the log. This takes one line. |
+| Fill the TODO rows (redundant columns, `gps_height`) | **Yes** | The decision table is a graded part of Section c, and a row of "TODO" looks unfinished. The code already handles both items: it drops the redundant columns and sets `gps_height` = 0 to missing with a flag. The table only needs to describe what the code does. |
+| `lga` | **Yes, but it is quick** | The team's table says "drop lga", but the code keeps it (`use_lga: True`). One of the two must change. The test shows almost no difference (CV macro F1 0.8212 with `lga`, 0.8206 without). The simplest fix keeps the code and changes the table to "keep, because dropping it made no measurable difference". If you change the code instead, every number in the memo changes a little. |
+| Main model version | **Optional, but state it** | The memo already uses all features as the main version and shows the version without visit-only features as the cautious option. Add one line to the table or the register to record this as the team's choice. |
+
+**My recommendation:** keep the code as it is and make the text match it. Then no results change, and the memo, the dashboard and the AI log stay correct.
+
+These are team decisions, so tell me which choices you want. I can make all 4 edits in one commit, and I will log that Claude Code wrote the table text from your decisions.
+
+>>> Braden Cruz (2026-11-24T04:47 UTC)
+go with your recommendation and push
+[tool: Bash] Show top cell, decision table and prep code
+
+<<< Claude Code
+I check the facts for the new table rows first, then read the register entries that these decisions close.
+[tool: Bash] Verify redundancy facts and read register lines
+[tool: Bash] Read register sections and find related text
+[tool: Bash] List all TODO markers in the notebook
+
+<<< Claude Code
+Now I edit the notebook. The changes are only to text and code comments, so no output changes.
+[tool: Bash] Edit notebook text cells and comments
+[tool: Bash] Point the lga reason to the test record
+
+<<< Claude Code
+Now I update `data/PREPARATION_DECISIONS.md`. Its rule says the copy of the table changes together with the notebook table.
+[tool: Bash] Sync the table copy and close open items
+
+<<< Claude Code
+Now the register (`DECISIONS_AND_ASSUMPTIONS.md`):
+[tool: Bash] Close the register's Phase 1 items
+[tool: Bash] Check register counts and memo next steps
+
+<<< Claude Code
+Now the memo's next steps, because 2 of them are done:
+[tool: Edit] <repo>/README.md
+[tool: Bash] Show the dashboard lines that call D11/D12 open
+[tool: Edit] <repo>/dashboard/app.py
+[tool: Edit] <repo>/dashboard/app.py
+
+<<< Claude Code
+Now the AI log row, followed by a check of the edited files:
+[tool: Bash] Add log row and validate notebook and app
+[tool: Bash] Commit, sync with main and push
+
+<<< Claude Code
+I applied the recommendation and pushed it to `braden` as commit `3615a02`. Only text and code comments changed, so no result changed. `main` had no new commits.
+
+**Notebook:**
+- **Top cell:** the "no AI" line now says the team used Claude Code with full transparency, and it points to `AI_USE_LOG.md`.
+- **Decision table:** no TODO markers are left.
+  - **Redundant columns:** the row is filled. Example evidence: `quantity_group` and `payment` copy `quantity` and `payment_type` exactly, `recorded_by` has only 1 value, and `num_private` is 0 for 98.7% of rows.
+  - **New `gps_height` row:** the 0s are placeholders, because 96.3% of them also have `construction_year` = 0.
+  - **`lga`:** the row now says to keep it, with the test result (0.8212 with `lga` against 0.8206 without).
+  - **New row for the main version:** it keeps all features. The version without visit-only features is the cautious option.
+- **`PREP_OPTIONS`:** the comments now state these decisions. No setting value changed.
+
+**Other files:**
+- `data/PREPARATION_DECISIONS.md`: I copied the new table into it and closed its open items.
+- `DECISIONS_AND_ASSUMPTIONS.md`: D10, D11 and D12 are now decisions, and Phase 1 items 1, 2 and 4 are done.
+- Memo (`README.md`): the next steps now list 3 tasks and state the 2 decisions.
+- Dashboard: Step 5 no longer calls D11 and D12 "open".
+- `AI_USE_LOG.md`: it has a new row for this work, and your session count is now 13. The row says that I wrote the new table rows from your decisions.
+
+**Checks:** the notebook is valid, and the dashboard script compiles.
+
+**Still open before the presentation:**
+1. Check sources 8–15 against the original documents.
+2. Decide the pandas version in `requirements.txt`.
+3. Decide whether the memo stays as the README.
+4. Export the transcripts of your 13 sessions to `ai_sessions/`.
+5. Record the walkthrough video of the dashboard.
+
+You can open the PR from `braden` to `main` now.
+
+>>> Braden Cruz (2026-11-24T04:50 UTC)
+put my sessions in, video is done, use my pandas version, sources are good someone alr looked at them
+
+<<< Claude Code
+I start with the session transcripts. First I find which Claude Code sessions worked on this project:
+[tool: Bash] Find session transcripts that touch the project
+
+<<< Claude Code
+All 13 logged sessions are in this one transcript (11/23). Four other transcripts also mention the project. I check what they were, because they may be unlogged AI use:
+[tool: Bash] List the user prompts in the other sessions
+[tool: Write] <scratch>
+[tool: Bash] Export all five sessions and scan for private data
+[tool: Bash] Inspect the curse word context and other sessions
+[tool: Bash] Re-export without injected blocks; read 11/02 sessions
+[tool: Edit] <scratch>
+[tool: Bash] Re-export sessions and read the 11/02 ones
+
+<<< Claude Code
+The 11/02 transcripts are Milestone 1 setup work. I read the 11/18–19 transcript to write its log row:
+[tool: Bash] Read the 11/18-19 session export
+[tool: Bash] Search other session folders for project work
+[tool: Bash] Search all session folders recursively
+[tool: Bash] Search all session folders for project files
+
+<<< Claude Code
+No other sessions on this machine made those files, so they may come from another tool or another teammate. Next I find every place that says the sources or the pandas version are still open:
+[tool: Bash] Find open mentions of sources and pandas
+[tool: Bash] Find open mentions of sources and pandas
+
+<<< Claude Code
+I change the pin to your pandas version (3.0.5, from the notebook kernel). Then I start a clean install of `requirements.txt` in the background to test it:
+[tool: Bash] Pin pandas to 3.0.5
+[tool: Bash] Install pinned requirements fresh and test the app
+
+<<< Claude Code
+While the install runs, I update the memo and the register for the finished video, the checked sources and the pandas version:
+[tool: Read] <repo>/README.md
+[tool: Edit] <repo>/README.md
+[tool: Edit] <repo>/DECISIONS_AND_ASSUMPTIONS.md
+[tool: Edit] <repo>/AI_USE_LOG.md
+[tool: Edit] <repo>/README.md
+[tool: Bash] Read log header and open items
+[tool: Bash] Check models and subagents in those sessions
+[tool: Bash] Check the 11/02 commits on main
+
+<<< Claude Code
+Both 11/02 commits are on `main`. Now I add the 3 missing rows to the log and update the related items:
+[tool: Bash] Add the three missing session rows and update items
+[tool: Bash] Copy the three earlier exports into ai_sessions
+
+<<< Claude Code
+The 3 earlier exports are in `ai_sessions/`, with no local paths, email or curse words. I am waiting for the clean install test of `requirements.txt`. After it finishes, I export the 11/23 session last, so the export includes this work, and then I commit.
+[tool: Read] <scratch>
+[tool: Bash] Add the log row and export the 11/23 session

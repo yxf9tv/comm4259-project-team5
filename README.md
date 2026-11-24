@@ -72,8 +72,6 @@ All model metrics, data summaries, and dashboard outputs have been cross-checked
 
 ## Next steps before the final presentation
 
-To finalize our model and deliverables before presenting, we will complete three remaining tasks. We have already decided to keep `lga` and to present the version with all features as the main one, with the version without visit-only features as the cautious option.
+We have already decided to keep `lga` and to present the version with all features as the main one, with the version without visit-only features as the cautious option. A team member checked the cost sources (8–15) in the original documents, `requirements.txt` now pins the notebook's pandas version (3.0.5), and the dashboard walkthrough video is recorded. One task remains:
 
-1. **Verify sources:** Check sources 8–15 in the original documents.
-2. **Eliminate threshold optimism:** Choose the dispatch threshold on cross-validation predictions instead of the test set so that test results are not optimistic.
-3. **Ship the dashboard package:** Align package versions in `requirements.txt` and record the dashboard walkthrough video.
+1. **Eliminate threshold optimism:** Choose the dispatch threshold on cross-validation predictions instead of the test set so that test results are not optimistic.
