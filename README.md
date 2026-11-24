@@ -1,4 +1,3 @@
-
 # Progress Memo: Which Tanzanian Water Pumps Need a Repair Crew?
 
 **To:** Professor Jingjing Li
