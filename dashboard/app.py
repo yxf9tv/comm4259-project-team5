@@ -276,11 +276,12 @@ with tab_eda:
         
 # ---------------------------------------------------------------- 3. Data Preparation
 OUTLIER_RULES = ["Keep outliers",
-                 "Cap outliers at the 1.5 x IQR limits",
-                 "Remove rows with outliers"]
+                 "Cap outliers at the 1.5 x IQR limits (limits use all rows before the split: test data leaks)",
+                 "Remove rows with outliers (limits use all rows; also changes the test set)"]
 MISSING_RULES = ["Leave them for the model: median + missing flag, fit on the training data only (team decision)",
                  "Drop rows with missing values",
-                 "Fill numbers with the median and text with the most frequent value"]
+                 "Fill numbers with the median and text with the most frequent value "
+                 "(uses all rows before the split: test data leaks)"]
 
 
 def iqr_limits(frame):
@@ -302,7 +303,6 @@ def prepare(raw, target, positive, choice):
     if n_no_target:
         df = df.dropna(subset=[target]).reset_index(drop=True)
         log.append(("Missing target", f"dropped {n_no_target} rows with no {target} value"))
-    n_missing = int(df.drop(columns=target).isna().sum().sum())
     n_missing = int(df.drop(columns=target).isna().sum().sum())
     if n_missing == 0:
         log.append(("Missing values", "none found, no action needed"))
@@ -359,7 +359,8 @@ with tab_prep:
         st.info("**Already done in the notebook** (`notebooks/Project_Analysis.ipynb`, Section c) before "
                 "this file was saved: 59,400 → 48,504 pumps. Dropped the 1,812 pumps with placeholder "
                 "coordinates and the pumps with a missing public_meeting, permit or scheme_management value "
-                "(18.3% in total; these pumps are inspected under the current process, not scored by the model). "
+                "(18.3% in total; team decision D8: these pumps are not scored by the model and are inspected "
+                "under the current process). "
                 "Set construction_year, population and gps_height = 0 to missing. Built recorded_year, "
                 "recorded_month and pump_age. Merged the target into functional / needs crew. Dropped 19 "
                 "redundant or ID-like columns. Details: `data/PREPARATION_DECISIONS.md`.")
@@ -482,6 +483,7 @@ with tab_prep:
 
 # ---------------------------------------------------------------- 4. Model Playground
 # Version note: this app was tested with scikit-learn 1.5.1 and 1.9.1, and Streamlit 1.37.1 and 1.67.0.
+# Team 5 pins the versions in requirements.txt (Streamlit 1.58.0, scikit-learn 1.9.1).
 # The one exception is AdaBoost: scikit-learn 1.5 and earlier default to "SAMME.R", while 1.6 and later
 # use "SAMME" and drop the "algorithm" argument. Asking for SAMME only where the argument still exists
 # gives every student the same algorithm, whatever version they have.
@@ -603,6 +605,10 @@ with tab_model:
     st.session_state.signature = signature
 
     name = st.selectbox("Model", list(SPECS))
+    st.caption("Only the random forest defaults match the notebook's best model. The notebook also tunes "
+               "class_weight for logistic regression, the decision tree and gradient boosting, and tries "
+               "max_depth = None; this app cannot. Results are close to the notebook but not identical, "
+               "because the app one-hot encodes with get_dummies, and they change with the scikit-learn version.")
     _, _, pspec = SPECS[name]
     use_grid = bool(pspec) and st.checkbox("Tune with GridSearchCV", value=False, key=f"grid_{name}")
     if not pspec:
@@ -749,7 +755,8 @@ with tab_value:
              "**lowest** expected cost.")
     st.caption("Try the team's sensitivity cases (reports/EVALUATION_DECISIONS.md): low trip cost USD 7 "
                "→ TP 69, FP 7, FN 294; high trip cost USD 268 → TP 330, FP 268, FN 555. The 18.3% of pumps "
-               "the notebook dropped are not scored by the model; they are inspected under the current process.")
+               "the notebook dropped are not scored by the model; they are inspected under the current process "
+               "(team decision D8).")
 
     st.write("**Step 1. The models you trained in the Model Playground (testing data)**")
     if not st.session_state.runs:
@@ -822,6 +829,7 @@ with tab_value:
         table["cost per case ($)"] = table["expected cost ($)"] / len(y_test)
         table["recall (%)"] = 100 * table.TP / n_pos
         table["fewer wasted visits than inspect-every-pump (%)"] = 100 * (1 - table.FP / n_neg)
+        table.loc[1, "fewer wasted visits than inspect-every-pump (%)"] = None   # sends no crews: not comparable
         table["saving vs inspect-every-pump ($)"] = table.loc[0, "expected cost ($)"] - table["expected cost ($)"]
         table = table.sort_values("expected cost ($)")
 
