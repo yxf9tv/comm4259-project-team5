@@ -272,7 +272,7 @@ with tab_eda:
         show(fig, 0.75)
         st.caption("Each bar is the share of pumps in that category that need a crew; the dashed line is the "
                    "share across all pumps. quantity, water_quality and payment_type may only be known after "
-                   "an inspector's visit (open item D12 in DECISIONS_AND_ASSUMPTIONS.md).")
+                   "an inspector's visit (decision D12 in DECISIONS_AND_ASSUMPTIONS.md; the Ministry still has to confirm).")
         
 # ---------------------------------------------------------------- 3. Data Preparation
 OUTLIER_RULES = ["Keep outliers",
@@ -422,7 +422,8 @@ with tab_prep:
     id_default = ["id"] if "id" in cols and "id" != target else []
     drop_cols = st.multiselect("Columns to drop", [c for c in cols if c != target], default=id_default)
 
-    st.markdown("**Step 5. Open team decisions (both unchecked = the notebook's current settings)**")
+    st.markdown("**Step 5. Team decisions D11 and D12 (both unchecked = the team's main version; check the "
+                "second box for the cautious version)**")
     VISIT_ONLY = ["quantity", "water_quality", "payment_type"]
     drop_lga = st.checkbox("Drop lga (D11: CV macro F1 0.8212 kept vs 0.8206 dropped)", value=False)
     drop_visit = st.checkbox("Drop the features known only after a visit: quantity, water_quality, "

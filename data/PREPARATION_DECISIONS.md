@@ -4,7 +4,7 @@ This file is a permanent record of the team's data preparation decisions (CRISP-
 
 - **Source:** the decision table in `notebooks/Project_Analysis.ipynb`, Section c.
 - **Recorded:** 2026-11-23.
-- **Authorship:** the team wrote the decision table without AI, as the project rules require. The table below is copied word for word from the notebook. Claude Code copied it and did not change any words.
+- **Authorship:** the team wrote the first version of the decision table without AI, under the earlier project rules. On 2026-11-23, Claude Code wrote the redundant-columns, `gps_height` and visit-only rows and the `lga` change from the team's decisions (see `AI_USE_LOG.md`). The table below is copied word for word from the notebook.
 - **Rule:** if a decision changes, update the notebook table and this file together. Add a line to the change history at the end of this file.
 
 ## Target
@@ -14,19 +14,21 @@ The team collapsed the target to 2 classes:
 - `functional`
 - needs a crew: `functional needs repair` + `non functional`
 
-## Decision table (team's words, copied from the notebook)
+## Decision table (copied from the notebook)
 
 | Issue | Your decision | Alternative you rejected | Reason and evidence |
 |---|---|---|---|
 | `construction_year` is 0 for 34.86% of rows | Keep and add a helper flagging column | drop | dropping would leave out entire regions |
-| `longitude` = 0 / `latitude` ≈ 0 placeholder coordinates (1,812 rows) | Drop all missing | Keep and use median filler value | We're collapsing to 2 features so there is less of the target classes lost and we can afford to drop missing coordinates |
+| `longitude` = 0 / `latitude` ≈ 0 placeholder coordinates (1,812 rows) | Drop all missing | Keep and use median filler value | We're collapsing to 2 target classes so there is less of the target classes lost and we can afford to drop missing coordinates |
 | `amount_tsh` is 0 for 70.10% of rows | Keep and don't modify | Drop all 0s | It's an unclear measurement bc it's like a well in the ground and we have to take it with a grain of salt. It's also highly correlated to the targets |
 | `population` is 0 for 35.99% of rows | Use flag for rows with 0 | keep | Logistic regression won't read the 0s if they're flagged, we'll treat it the same as construction_year |
 | `public_meeting`, `permit`, `scheme_management` have missing values | Drop missing rows | Flag missing | Only 16% are missing |
-| Redundant columns (`quantity_group`, `extraction_type`, `payment`, ...) and constant `recorded_by` | TODO | TODO | TODO |
-| High-cardinality text columns (`installer`, `funder`, `wpt_name`, ...) | Drop wpt, drop lga, drop schema_name, run tests on "other", probably drop funder too or run tests on it | drop everything | Some of it is correlated, some it is just repeated identifiers, some need testing before figuring out what to do |
+| Redundant columns (`quantity_group`, `extraction_type`, `payment`, ...) and constant `recorded_by` | Drop `quantity_group`, `payment`, `quality_group`, `waterpoint_type_group`, `extraction_type`, `extraction_type_class`, `management_group`, `source_type`, `source_class`, `region_code`, `district_code`, `num_private` and `recorded_by` | Keep all of them | Each one repeats another column we keep: `quantity_group` = `quantity` and `payment` = `payment_type` one to one, and the others are coarser or finer copies of `water_quality`, `waterpoint_type`, `extraction_type_group`, `management`, `source` and `region`. `recorded_by` has only 1 value, and `num_private` is 0 for 98.7% of rows |
+| `gps_height` is 0 for 34.41% of rows | Set to missing and add a flag, the same as `construction_year` | Keep the 0s | The 0s are placeholders, not real heights: 96.3% of them are also rows with `construction_year` = 0, and most are in inland regions (Shinyanga, Mbeya, Kagera) |
+| High-cardinality text columns (`installer`, `funder`, `wpt_name`, ...) | Drop `wpt_name`, `scheme_name`, `subvillage`, `ward`, `funder` and `installer`. Keep `lga` | drop everything | Some of it is correlated, some it is just repeated identifiers. We first planned to drop `lga`, but a test (`../data/PREPARATION_DECISIONS.md`) showed almost no difference (CV macro F1 0.8212 with `lga`, 0.8206 without), so we keep it and no result changes. The `installer` and `funder` tests are left for later |
 | `date_recorded` and `construction_year` as raw values | date_recorded into year + month, calculate pump_age as the date minus construction_year | leave as is | Most obvious thing to do |
 | Categorical columns need numbers for the models | One-hot encode | leave | Need to |
+| Features known only after a visit (`quantity`, `water_quality`, `payment_type`) | Keep them in the main version, and report the version without them as the cautious option | Remove them from the main version | The Ministry has not confirmed how these fields are collected. Without them, macro F1 is 0.78 and every success criterion is still met (Section e) |
 | Class imbalance (`needs repair` = 7.27%) | Since we collapsed to 2 target classes, it's 54% to 45ish % so somewhat balanced. We'll keep the stratified split | Do some other kind of weighted splitting method | Already pretty even classes |
 
 ## How the code carries out each decision
@@ -40,10 +42,10 @@ The settings are in `PREP_OPTIONS` (notebook Section c). The rows are dropped be
 | Drop placeholder coordinates | `'coordinates_zero': 'drop'` (1,812 rows) |
 | Keep `amount_tsh` zeros | `'amount_tsh_zero': 'keep'` |
 | `population` = 0 → missing + flag | `'population_zero': 'missing'` |
-| `gps_height` = 0 → missing + flag | `'gps_height_zero': 'missing'` (added 2026-11-23; not yet a row in the table) |
+| `gps_height` = 0 → missing + flag | `'gps_height_zero': 'missing'` |
 | Drop rows with missing `public_meeting`, `permit`, `scheme_management` | `'drop_missing_rows': [...]` |
-| `lga` | `'use_lga': True` until the team decides (see the test below) |
-| Features known only after a visit | `'exclude_visit_only': False` until the team decides. `True` removes `VISIT_ONLY_FEATURES` (`quantity`, `water_quality`, `payment_type`) |
+| Keep `lga` | `'use_lga': True` (decided 2026-11-23; see the test below) |
+| Main version keeps the features known only after a visit | `'exclude_visit_only': False` (decided 2026-11-23). `True` removes `VISIT_ONLY_FEATURES` (`quantity`, `water_quality`, `payment_type`) and gives the cautious version |
 
 The flags come from `SimpleImputer(add_indicator=True)` in the model pipeline. The pipeline fits the median and the flags on the training folds only.
 
@@ -82,10 +84,10 @@ Some features come from the inspector's visit. If an inspector has already visit
 
 ## Open items (2026-11-23)
 
-- The row for redundant columns is still TODO.
-- The `lga` decision: the table says drop, and the test above gives the evidence.
-- Add a row for `gps_height` = 0 to the table.
-- Decide `exclude_visit_only`, and confirm with the Ministry which fields are collected during a visit.
+- ~~The row for redundant columns is still TODO.~~ Done 2026-11-23.
+- ~~The `lga` decision.~~ Done 2026-11-23: keep `lga` (the test above shows less than 0.001 difference).
+- ~~Add a row for `gps_height` = 0 to the table.~~ Done 2026-11-23.
+- ~~Decide `exclude_visit_only`.~~ Done 2026-11-23: the main version keeps the features; the version without them is the cautious option. Still open: confirm with the Ministry which fields are collected during a visit.
 - The `installer` and `funder` tests are not run yet.
 - ~~Choose `CHOSEN_THRESHOLD`, `BASELINE_FP` and `COST_MATRIX`.~~ Done 2026-11-23: see `reports/EVALUATION_DECISIONS.md`.
 - ~~The proposal names 3 classes. Confirm the change to 2 classes with the professor.~~ Done: the professor approved 2 classes (recorded 2026-11-23).
@@ -97,3 +99,4 @@ Some features come from the inspector's visit. If an inspector has already visit
 - 2026-11-23: added the test of features known only after a visit (variants B and C). The notebook settings did not change.
 - 2026-11-23: added the `exclude_visit_only` option (default `False`). Checked: `True` gives CV macro F1 0.7802 (same as variant C), and `False` gives 0.8212 (same as variant A).
 - 2026-11-23: stated the rule for the 18.3% of pumps the model cannot score. All decisions and assumptions are now also listed in `../DECISIONS_AND_ASSUMPTIONS.md`.
+- 2026-11-23: closed the open table items: filled the redundant-columns row, added the `gps_height` and visit-only rows, and recorded the decision to keep `lga`. The code settings did not change, so no result changed.

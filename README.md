@@ -72,9 +72,8 @@ All model metrics, data summaries, and dashboard outputs have been cross-checked
 
 ## Next steps before the final presentation
 
-To finalize our model and deliverables before presenting, we will complete four remaining tasks:
+To finalize our model and deliverables before presenting, we will complete three remaining tasks. We have already decided to keep `lga` and to present the version with all features as the main one, with the version without visit-only features as the cautious option.
 
-1. **Finalize feature scope:** Decide whether to keep `lga`, and confirm whether the main version should exclude features known only after a visit.
-2. **Verify documentation and sources:** Complete the decision table covering redundant columns and `gps_height`, and check sources 8–15 in the original documents.
-3. **Eliminate threshold optimism:** Choose the dispatch threshold on cross-validation predictions instead of the test set so that test results are not optimistic.
-4. **Ship the dashboard package:** Align package versions in `requirements.txt` and record the dashboard walkthrough video.
+1. **Verify sources:** Check sources 8–15 in the original documents.
+2. **Eliminate threshold optimism:** Choose the dispatch threshold on cross-validation predictions instead of the test set so that test results are not optimistic.
+3. **Ship the dashboard package:** Align package versions in `requirements.txt` and record the dashboard walkthrough video.

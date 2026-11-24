@@ -35,14 +35,14 @@ Each row points to the file that holds the evidence.
 | D2 | Decision | Placeholder coordinates (`longitude` = 0) | Drop the rows (1,812) | Under 2 classes, the loss of needing-crew pumps is small (3.5%) | `PREPARATION_DECISIONS.md` |
 | D3 | Decision | `amount_tsh` = 0 | Keep as 0 | Strong link with the target (52.7% needs crew vs 29.3%) | `PREPARATION_DECISIONS.md` |
 | D4 | Decision | `population` = 0 | Set to missing, with a flag | Same treatment as `construction_year` | `PREPARATION_DECISIONS.md` |
-| D5 | Decision | `gps_height` = 0 | Set to missing, with a flag | Zero is a placeholder value | `PREPARATION_DECISIONS.md` (not yet a row in the notebook table) |
+| D5 | Decision | `gps_height` = 0 | Set to missing, with a flag | Zero is a placeholder value: 96.3% of these rows also have `construction_year` = 0 | `PREPARATION_DECISIONS.md`; notebook decision table |
 | D6 | Decision | Missing `public_meeting`, `permit`, `scheme_management` | Drop the rows | Team decision table | `PREPARATION_DECISIONS.md` |
 | D7 | Decision | Effect of D2 + D6 | 59,400 → 48,504 rows (18.3% dropped) | — | `PREPARATION_DECISIONS.md` |
 | D8 | Decision | Pumps the model cannot score | The 18.3% dropped in D7. Inspect them under the current process. | The model did not train on them | Findings, limits |
 | D9 | Decision | Dropped columns | `recorded_by`, `quantity_group`, `extraction_type`, `extraction_type_class`, `management_group`, `payment`, `quality_group`, `source_type`, `source_class`, `waterpoint_type_group`, `region_code`, `district_code`, `funder`, `installer`, `wpt_name`, `subvillage`, `ward`, `scheme_name`, `num_private` | Duplicates, identifiers or a constant | `DATA_DICTIONARY.md`; `DROP_COLUMNS` in Section c |
-| D10 | Open | Notebook decision-table row for redundant columns | The code drops them (D9), but the row in the table is still TODO | — | Notebook Section c |
-| D11 | Open | `lga` | Kept (`use_lga = True`). The team's table says drop. | Test: CV macro F1 0.8212 kept vs 0.8206 dropped | `PREPARATION_DECISIONS.md` |
-| D12 | Open | Visit-only features (`quantity`, `water_quality`, `payment_type`) | Kept (`exclude_visit_only = False`) | They may be known only after a visit. Both versions are reported. Confirm with the Ministry. | `PREPARATION_DECISIONS.md` |
+| D10 | Decision | Notebook decision-table row for redundant columns | Filled (2026-11-23): drop the columns in D9 that repeat another column, plus `recorded_by` and `num_private` | `quantity_group` = `quantity` and `payment` = `payment_type` one to one; the others are coarser or finer copies; `recorded_by` is constant; `num_private` is 0 for 98.7% of rows | Notebook Section c |
+| D11 | Decision | `lga` | Keep (`use_lga = True`; decided 2026-11-23). The table now says keep. | Test: CV macro F1 0.8212 kept vs 0.8206 dropped | `PREPARATION_DECISIONS.md` |
+| D12 | Decision | Visit-only features (`quantity`, `water_quality`, `payment_type`) | Keep them in the main version (`exclude_visit_only = False`; decided 2026-11-23). The version without them is the cautious option. | They may be known only after a visit. Both versions are reported. Confirm with the Ministry (Phase 2). | `PREPARATION_DECISIONS.md` |
 | D13 | Decision | `installer` and `funder` | Not used (`use_installer = False`; both in D9) | `DATA_DICTIONARY.md` drops them. The proposal named `installer`. The team planned tests of both; they are not run yet. | Section c |
 | D14 | Decision | Missing categorical values | Own level `missing` | Missingness can carry signal | `PREP_OPTIONS['categorical_missing']` |
 | D15 | Decision | Missing numeric values | Median fill + missing flag, fitted on training folds only | Avoids leakage from the test set | Section d pipeline |
@@ -103,10 +103,10 @@ The open items are in two phases.
 
 ### Phase 1: before the class presentation
 
-1. Decide `lga` (D11) and which version to present as the main one: with or without the visit-only features (D12). Both versions are reported.
-2. Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).
+1. ~~Decide `lga` (D11) and the main version (D12).~~ Done 2026-11-23: keep `lga`; the main version keeps the visit-only features.
+2. ~~Fill in the redundant-columns row and add a `gps_height` row to the notebook decision table (D5, D10).~~ Done 2026-11-23.
 3. Check sources 8–15 in the originals.
-4. The top cell of the notebook still says that the project rules do not allow AI. This is out of date (see `AI_USE_LOG.md`).
+4. ~~The top cell of the notebook still says that the project rules do not allow AI.~~ Done 2026-11-23: it now points to `AI_USE_LOG.md`.
 
 ### Phase 2: before contacting the Ministry (after the professor's approval)
 
