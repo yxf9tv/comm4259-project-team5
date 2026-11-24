@@ -1,7 +1,6 @@
 import base64
 import inspect
 import io
-import json
 import os
 import time
 
@@ -617,6 +616,9 @@ with tab_model:
             params[p] = int(st.number_input(p, value=default, step=1, min_value=minimum, key=f"{name}_{p}"))
         else:
             params[p] = float(st.number_input(p, value=default, min_value=minimum, format="%g", key=f"{name}_{p}"))
+    folds = st.number_input("Cross-validation folds", 3, 10, 5) if use_grid else None
+    if name in SLOW:
+        st.caption("This model is slower; with GridSearchCV it can take more than a minute.")
     threshold = st.slider(f"Predict {positive} when its predicted probability is at least "
                           "(team decision: 0.25)", 0.05, 0.95, 0.25, 0.05)
     st.caption("Models without probabilities (hard voting, support vector machine) ignore the threshold "
