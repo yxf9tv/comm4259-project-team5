@@ -34,9 +34,11 @@ Fill in one row each. Do not fill a row until the dashboard value was read from 
 
 | # | Dashboard number (tab and label) | Dashboard value | Notebook cell and code used | Notebook value | Match? |
 |---|----------------------------------|-----------------|-----------------------------|----------------|--------|
-| 1 | TODO | TODO | TODO | TODO | TODO |
-| 2 | TODO | TODO | TODO | TODO | TODO |
-| 3 | TODO | TODO | TODO | TODO | TODO |
+| 1 | Tab 1: Data, Step 1 "Describe the dataset", metric "Rows" | 48,504 | `notebooks/Project_Analysis.ipynb`, Section c "Row-level preparation" (cell `180ebcf2`): `prepared.shape` after `rows_to_drop()` | 48,504 (prepared shape (48504, 24)) | Yes |
+| 2 | Tab 4: Model Playground, split line "Testing rows" | 9,701 | `notebooks/Project_Analysis.ipynb`, Section d (cell `f3f50186`): `train_test_split(..., test_size=0.2, stratify=y, random_state=SEED)`, `X_test.shape` | 9,701 (Test: (9701, 22)) | Yes |
+| 3 | Tab 5: Cost-Benefit and Budget View, after "Calculate expected cost", row "Baseline: inspect every pump", column "expected cost ($)" | 647,605 | `notebooks/Project_Analysis.ipynb`, Section e "Success criteria check" (cell `a9daa426`): baseline cost with `COST_MATRIX` (4,343 × 101 + 5,358 × 39) | 647,605 | Yes |
+
+Filled 11/23 by Braden with Claude Code. Braden checked the three values by hand on the running dashboard (`streamlit run dashboard/app.py`).
 
 Context already on record (not a substitute for the three rows above): `reproduction_log.txt` reports 59,400 rows, 41 columns after the merge, and target counts of 32,259 functional, 22,824 non functional, and 4,317 functional needs repair, reproduced under Python 3.12.14 and pandas 2.2.3.
 
@@ -60,4 +62,3 @@ Record only what was actually observed. One bullet per item, with the session da
 
 - `ai_sessions/` exists on `main` but holds only `ai_sessions/November23_Angela.txt` (Angela's sessions; confirm it covers both of her rows). Still needed: exports for jeskjongstra's 3 sessions, Braden's 12 sessions, and the 11/23 log session. Name each file by date and member so it can be matched to its row. Check each export for local paths and personal details before committing; Angela's file contains her local path `/Users/ang25x`.
 - Add rows for any AI session not yet logged, including any used for `notebooks/analysis.ipynb`, `review.md`, `reproduction_log.txt`, `attribute_table.csv`, or the memo. The existing record does not say whether AI was used for these, so they are not listed.
-- Fill in the three dashboard-number rows above. Angela's comparison of the dashboard random forest with the notebook (second Angela row) is related evidence, but it shows differences, so each of the three chosen numbers needs its own check and a stated Match? result.
