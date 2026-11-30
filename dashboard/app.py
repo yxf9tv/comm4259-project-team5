@@ -95,12 +95,14 @@ def tr(en, sw):
 # Simple view shows only the tabs a manager needs; Expert view shows every tab. Nothing is removed:
 # the technical tabs are only hidden from the tab bar, and all their settings keep working.
 EXPERT = st.sidebar.radio(
-    tr("View", "Mwonekano"), ["simple", "expert"],
-    format_func=lambda v: tr("Simple (managers)", "Rahisi (mameneja)") if v == "simple"
-    else tr("Expert (analysts)", "Kitaalamu (wachambuzi)"),
+    tr("Who is using the dashboard?", "Nani anatumia dashibodi?"), ["simple", "expert"],
+    format_func=lambda v: tr("Manager: 3 tabs", "Meneja: vichupo 3") if v == "simple"
+    else tr("Analyst: all 7 tabs", "Mchambuzi: vichupo vyote 7"),
     index=1 if st.query_params.get("view") == "expert" else 0, key="view_choice",
-    help=tr("Simple: overview, crew planning and management insights. Expert: also the model and data tabs.",
-            "Rahisi: muhtasari, mpango wa timu na maarifa ya usimamizi. Kitaalamu: pia vichupo vya modeli na data.")
+    help=tr("Manager: overview, crew planning and management insights. Analyst: also the model and data tabs. "
+            "Switching never deletes anything.",
+            "Meneja: muhtasari, mpango wa timu na maarifa ya usimamizi. Mchambuzi: pia vichupo vya modeli na data. "
+            "Kubadilisha hakufuti chochote.")
 ) == "expert"
 
 CLASS_SW = {"functional": "inafanya kazi", "needs crew": "inahitaji timu"}
@@ -149,9 +151,9 @@ st.markdown(f"""
   [data-testid="stSidebar"] {{border-right:6px solid {TZ_BLUE};}}
 </style>
 """, unsafe_allow_html=True)
-if not EXPERT:   # Simple view: hide the tab buttons of the technical tabs (4th tab onwards)
-    st.markdown('<style>.stTabs [data-baseweb="tab-list"] button:nth-of-type(n+4) {display:none;}</style>',
-                unsafe_allow_html=True)
+# Simple view keeps the analyst sections in a hidden container (key -> CSS class st-key-...), so their
+# settings still run with the team's defaults but nothing of them shows on the page.
+st.markdown("<style>.st-key-analyst_sections {display: none !important;}</style>", unsafe_allow_html=True)
 
 # ADAPT 2: your project title and one sentence on the business question
 TITLE = tr("Tanzanian Water Pumps: Predicting Pump Functionality", "Pampu za Maji Tanzania: Kutabiri Hali ya Pampu")
@@ -198,14 +200,20 @@ with st.sidebar:
 
 # The tabs are shown in this order: decision first, methodology last. The code below still runs in
 # the order data -> exploration -> preparation -> models -> cost, because each step needs the one before.
-tab_overview, tab_value, tab_insights, tab_model, tab_data, tab_eda, tab_prep = st.tabs([
-    tr("🏠 Overview", "🏠 Muhtasari"),
-    tr("🛠️ Which pumps to visit", "🛠️ Pampu za kutembelea"),
-    tr("💡 Management insights", "💡 Maarifa ya usimamizi"),
-    tr("🧪 Model playground", "🧪 Majaribio ya modeli"),
-    tr("📄 Data", "📄 Data"),
-    tr("📊 Data exploration", "📊 Uchunguzi wa data"),
-    tr("⚙️ Data preparation", "⚙️ Maandalizi ya data")])
+loading = st.empty()                  # a message while the risk scores are prepared the first time
+MANAGER_TABS = [tr("🏠 Overview", "🏠 Muhtasari"),
+                tr("🛠️ Which pumps to visit", "🛠️ Pampu za kutembelea"),
+                tr("💡 Management insights", "💡 Maarifa ya usimamizi")]
+ANALYST_TABS = [tr("🧪 Model playground", "🧪 Majaribio ya modeli"),
+                tr("📄 Data", "📄 Data"),
+                tr("📊 Data exploration", "📊 Uchunguzi wa data"),
+                tr("⚙️ Data preparation", "⚙️ Maandalizi ya data")]
+if EXPERT:
+    tab_overview, tab_value, tab_insights, tab_model, tab_data, tab_eda, tab_prep = st.tabs(MANAGER_TABS + ANALYST_TABS)
+else:
+    tab_overview, tab_value, tab_insights = st.tabs(MANAGER_TABS)
+    analyst_sections = st.container(key="analyst_sections")         # hidden: see the style rule above
+    tab_model, tab_data, tab_eda, tab_prep = (analyst_sections.container() for _ in ANALYST_TABS)
 
 # ---------------------------------------------------------------- 1. Data
 def fit(n_rows):
@@ -809,10 +817,12 @@ with tab_model:
     if st.session_state.get("auto_ran") != signature and not any(
             r["run"] in st.session_state.get("run_proba", {}) for r in st.session_state.runs):
         st.session_state.auto_ran = signature
-        with st.sidebar, st.spinner(tr("Preparing the risk scores (only the first time, about a minute)...",
-                                       "Inaandaa alama za hatari (mara ya kwanza tu, kama dakika moja)...")):
-            record_run(team_model_for(signature, X_train, y_train), TEAM_MODEL,
-                       str(TEAM_PARAMS), TEAM_THRESHOLD)
+        loading.info(tr("⏳ Preparing the risk scores for every pump. The first time after a restart this takes "
+                        "about a minute; the page fills in by itself.",
+                        "⏳ Inaandaa alama za hatari kwa kila pampu. Mara ya kwanza baada ya kuwasha upya inachukua "
+                        "kama dakika moja; ukurasa utajaa wenyewe."))
+        record_run(team_model_for(signature, X_train, y_train), TEAM_MODEL, str(TEAM_PARAMS), TEAM_THRESHOLD)
+        loading.empty()
 
     name = st.selectbox("Model", list(SPECS))
     st.caption("For the team's four models (random forest, gradient boosting, decision tree, logistic "
