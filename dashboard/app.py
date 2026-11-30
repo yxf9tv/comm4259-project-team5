@@ -5,7 +5,6 @@ import os
 import time
 
 import altair as alt
-import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -1263,21 +1262,50 @@ def rate_by(groups, needs, minimum=MIN_PUMPS):
     return g[g["pumps"] >= minimum].sort_values("share")
 
 
-def plot_rates(rates, overall, title):
-    """Horizontal bars: share that needs a crew per group, with the all-pumps share as a dashed line."""
-    fig, ax = plt.subplots(figsize=(8, 0.36 * len(rates) + 1.3))
-    ax.barh(rates.index, rates["share"], color=SERIES[0], height=0.6)
-    ax.axvline(overall, color=MUTED, linestyle="--", linewidth=1,
-               label=tr(f"all pumps: {overall:.0%}", f"pampu zote: {overall:.0%}"))
-    for i, (share, n) in enumerate(zip(rates["share"], rates["pumps"])):
-        ax.text(share + 0.01, i, f"{share:.0%} ({n:,} {tr('pumps', 'pampu')})", va="center", fontsize=8, color=INK2)
-    ax.set_xlim(0, 1.15)
-    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
-    ax.grid(True, axis="x")
-    ax.grid(False, axis="y")
-    ax.legend(loc="lower right")
-    ax.set_title(title)
-    show(fig, 0.7)
+# Colours for the interactive charts, chosen separately for Streamlit's light and dark backgrounds.
+# Checked: bar contrast 5.1:1 (light) and 6.2:1 (dark), text 16:1 or more, and each map ramp gets
+# steadily darker (light mode) or lighter (dark mode), so a deeper colour always means more broken pumps.
+VIZ = {"light": {"bar": "#0072BC", "text": "#0b0b0b", "muted": "#52514e", "surface": "#ffffff",
+                 "ramp": ["#e3f0fa", "#0072BC", "#062f52"]},
+       "dark": {"bar": "#3A9BDC", "text": "#f0efec", "muted": "#c3c2b7", "surface": "#0e1117",
+                "ramp": ["#14324a", "#2f8fd6", "#d6ecfc"]}}
+
+
+def viz_colors():
+    """The chart colours for the viewer's theme (light unless Streamlit reports dark)."""
+    try:
+        return VIZ["dark" if st.context.theme.type == "dark" else "light"]
+    except Exception:
+        return VIZ["light"]
+
+
+def plot_rates(rates, overall, title, overall_text=None, ordered=False):
+    """Interactive bars: share that needs a crew per group. Hover any bar for its numbers; only the highest
+    and lowest bars carry a label; the dashed line is the all-pumps share; a table view sits below.
+    ordered=True keeps the groups in the given order (age or altitude bands) instead of sorting by share."""
+    v = viz_colors()
+    share_t, pumps_t = tr("share that needs a crew", "sehemu inayohitaji timu"), tr("pumps", "pampu")
+    df = rates[["share", "pumps"]].rename_axis("group").reset_index()
+    order = df["group"].tolist() if ordered else df["group"].tolist()[::-1]   # else: highest share at the top
+    y = alt.Y("group:N", sort=order, title=None, axis=alt.Axis(labelLimit=260))
+    x = alt.X("share:Q", title=share_t, scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%", tickCount=5))
+    tips = [alt.Tooltip("share:Q", title=share_t, format=".0%"), alt.Tooltip("group:N", title=tr("group", "kundi")),
+            alt.Tooltip("pumps:Q", title=pumps_t, format=",")]
+    bars = alt.Chart(df).mark_bar(size=16, cornerRadiusEnd=4, color=v["bar"]).encode(y=y, x=x, tooltip=tips)
+    ends = alt.Chart(df.loc[[df["share"].idxmin(), df["share"].idxmax()]].drop_duplicates()).encode(
+        y=y, x=x, text=alt.Text("share:Q", format=".0%"))
+    halo = ends.mark_text(align="left", dx=5, fontSize=12, stroke=v["surface"], strokeWidth=4)  # keeps the label
+    label = ends.mark_text(align="left", dx=5, fontSize=12, color=v["text"])                    # readable over the line
+    overall_text = overall_text or tr(f"all pumps: {overall:.0%}", f"pampu zote: {overall:.0%}")
+    rule = alt.Chart(pd.DataFrame({"x": [overall], "label": [overall_text]})).mark_rule(
+        color=v["muted"], strokeDash=[4, 3], strokeWidth=1.5).encode(x="x:Q", tooltip=alt.Tooltip("label:N", title=" "))
+    st.altair_chart(alt.layer(bars, rule, halo, label).properties(title=title, height=alt.Step(24)))
+    st.caption(tr(f"Dashed line = {overall_text}. Hover over a bar for its numbers.",
+                  f"Mstari wa vistari = {overall_text}. Weka kipanya juu ya mstari kuona takwimu zake."))
+    with st.expander(tr("Show as a table", "Onyesha kama jedwali")):
+        st.dataframe(df.sort_values("share", ascending=False).rename(
+            columns={"group": tr("group", "kundi"), "share": share_t, "pumps": pumps_t}), hide_index=True,
+            column_config={share_t: st.column_config.NumberColumn(format="percent")})
 
 
 with tab_insights:
@@ -1372,26 +1400,66 @@ with tab_insights:
     options += [FACTORS[k][0] for k in FACTORS] + [v for k, v in EXTRA.items() if k in ins.columns]
     pick = st.selectbox(tr("Factor", "Kipengele"), options, key="insight_pick")
     if pick == MAP:
-        geo = ins[["longitude", "latitude"]].assign(need=needs_all).dropna()
-        fig, ax = plt.subplots(figsize=(7.5, 6.5))
-        shade = matplotlib.colors.LinearSegmentedColormap.from_list("tz_blue", ["#e8f3fb", TZ_BLUE_DARK, "#06294a"])
-        hb = ax.hexbin(geo["longitude"], geo["latitude"], C=geo["need"], reduce_C_function=np.mean,
-                       gridsize=38, mincnt=15, cmap=shade, vmin=0, vmax=1, linewidths=0.2, edgecolors="white")
-        bar = fig.colorbar(hb, ax=ax, shrink=0.7, format=matplotlib.ticker.PercentFormatter(1.0))
-        bar.set_label(tr("share that needs a crew", "sehemu inayohitaji timu"), color=INK2)
-        if "region" in ins.columns:                           # region names at the middle of their pumps
-            for name, spot in ins.groupby("region")[["longitude", "latitude"]].median().iterrows():
-                ax.text(spot["longitude"], spot["latitude"], name, fontsize=7, color=INK, ha="center",
-                        bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.7})
-        ax.set_aspect("equal")
-        ax.grid(False)
-        ax.set_xlabel(tr("longitude", "longitudo"))
-        ax.set_ylabel(tr("latitude", "latitudo"))
-        ax.set_title(tr("Share of pumps that need a crew, by area (darker = more broken pumps)",
-                        "Sehemu ya pampu zinazohitaji timu, kwa eneo (rangi nzito = pampu mbovu zaidi)"))
-        show(fig, 0.6)
-        st.caption(tr("Each hexagon groups at least 15 pumps. Empty areas have no or too few pumps in the data.",
-                      "Kila pembe-sita ina angalau pampu 15. Maeneo meupe hayana pampu za kutosha kwenye data."))
+        # A grid map: each square is about 45 x 45 km and shows the share of its pumps that need a crew.
+        v, CELL = viz_colors(), 0.4
+        share_t, pumps_t = tr("share that needs a crew", "sehemu inayohitaji timu"), tr("pumps", "pampu")
+        has_region = "region" in ins.columns
+        geo = ins[["longitude", "latitude"] + (["region"] if has_region else [])].assign(need=needs_all)
+        geo = geo.dropna(subset=["longitude", "latitude"])
+        geo["gx"] = np.floor(geo["longitude"] / CELL) * CELL
+        geo["gy"] = np.floor(geo["latitude"] / CELL) * CELL
+        agg = {"share": ("need", "mean"), "pumps": ("need", "size")}
+        if has_region:
+            agg["region"] = ("region", lambda s: s.mode().iat[0])
+        cells = geo.groupby(["gx", "gy"]).agg(**agg).reset_index()
+        cells = cells[cells["pumps"] >= 15].assign(gx2=lambda d: d.gx + CELL, gy2=lambda d: d.gy + CELL)
+        lon = [cells["gx"].min(), cells["gx2"].max()]
+        lat = [cells["gy"].min(), cells["gy2"].max()]
+        x = alt.X("gx:Q", scale=alt.Scale(domain=lon, nice=False), title=tr("longitude", "longitudo"),
+                  axis=alt.Axis(grid=False))
+        y = alt.Y("gy:Q", scale=alt.Scale(domain=lat, nice=False), title=tr("latitude", "latitudo"),
+                  axis=alt.Axis(grid=False))
+        tips = [alt.Tooltip("share:Q", title=share_t, format=".0%"), alt.Tooltip("pumps:Q", title=pumps_t, format=",")]
+        if has_region:
+            tips.insert(1, alt.Tooltip("region:N", title=tr("region", "mkoa")))
+        squares = alt.Chart(cells).mark_rect(stroke=v["surface"], strokeWidth=1).encode(
+            x=x, x2="gx2", y=y, y2="gy2", tooltip=tips,
+            color=alt.Color("share:Q", title=share_t, scale=alt.Scale(domain=[0, 1], range=v["ramp"]),
+                            legend=alt.Legend(format="%", orient="right", gradientLength=220)))
+        layers = [squares]
+        if has_region:                                           # region names at the middle of their pumps
+            names = (ins.groupby("region")[["longitude", "latitude"]].median()
+                     .assign(pumps=ins.groupby("region").size()).sort_values("pumps", ascending=False).reset_index())
+            placed = []                       # move a name down until it no longer overlaps a name already placed
+            for i, row in names.iterrows():
+                lon_i, lat_i = row["longitude"], row["latitude"]
+                while any(abs(lon_i - a) < 0.14 * (len(row["region"]) + len(b)) / 2 + 0.3 and abs(lat_i - c) < 0.35
+                          for a, c, b in placed):
+                    lat_i -= 0.35
+                names.loc[i, "latitude"] = lat_i
+                placed.append((lon_i, lat_i, row["region"]))
+            text = alt.Chart(names).encode(x=alt.X("longitude:Q", scale=alt.Scale(domain=lon, nice=False)),
+                                           y=alt.Y("latitude:Q", scale=alt.Scale(domain=lat, nice=False)),
+                                           text="region:N")
+            layers += [text.mark_text(fontSize=10, fontWeight="bold", stroke=v["surface"], strokeWidth=3,
+                                      strokeOpacity=0.85),                       # a halo so names stay readable
+                       text.mark_text(fontSize=10, fontWeight="bold", color=v["text"])]
+        height = 460
+        width = int(height * (lon[1] - lon[0]) / (lat[1] - lat[0]))
+        st.altair_chart(alt.layer(*layers).properties(
+            width=width, height=height,
+            title=tr("Share of pumps that need a crew, by area (deeper colour = more broken pumps)",
+                     "Sehemu ya pampu zinazohitaji timu, kwa eneo (rangi nzito = pampu mbovu zaidi)")),
+            use_container_width=False)
+        st.caption(tr("Each square is about 45 × 45 km and holds at least 15 pumps; empty areas have too few pumps "
+                      "in the data. Hover over a square for its numbers.",
+                      "Kila mraba ni takriban km 45 × 45 na una angalau pampu 15; maeneo matupu yana pampu chache "
+                      "kwenye data. Weka kipanya juu ya mraba kuona takwimu zake."))
+        if has_region:
+            with st.expander(tr("Show as a table (by region)", "Onyesha kama jedwali (kwa mkoa)")):
+                by_r = rate_by(ins["region"].astype(str), needs_all, minimum=1).sort_values("share", ascending=False)
+                st.dataframe(by_r.rename(columns={"share": share_t, "pumps": pumps_t}),
+                             column_config={share_t: st.column_config.NumberColumn(format="percent")})
     else:
         key = next((k for k in FACTORS if FACTORS[k][0] == pick), None)
         if key:
@@ -1403,11 +1471,15 @@ with tab_insights:
                 top_funders = ins["funder"].value_counts().drop(labels=list(NOT_A_GROUP), errors="ignore").head(12).index
                 groups = ins["funder"].where(ins["funder"].isin(top_funders))
         rates = rate_by(groups, needs_all, minimum=MIN_PUMPS if pick != EXTRA.get("region") else 1)
+        ordered = isinstance(groups.dtype, pd.CategoricalDtype)       # age, altitude, people: keep band order
+        if ordered:
+            rates = rates.reindex([str(c) for c in groups.cat.categories if str(c) in rates.index])
         if rates.empty:
             st.info(tr("No group has enough pumps to show.", "Hakuna kundi lenye pampu za kutosha kuonyesha."))
         else:
             plot_rates(rates, overall_all, tr(f"Share of pumps that need a crew, by {pick.lower()}",
-                                              f"Sehemu ya pampu zinazohitaji timu, kwa {pick.lower()}"))
+                                              f"Sehemu ya pampu zinazohitaji timu, kwa {pick.lower()}"),
+                       ordered=ordered)
             if key:
                 st.caption(tr("What to do: ", "Cha kufanya: ") + FACTORS[key][2])
     st.caption(tr(f"Based on {len(ins):,} pumps recorded in 2011–2013. Groups with fewer than {MIN_PUMPS} pumps "
@@ -1509,20 +1581,10 @@ with tab_overview:
         by_reg = (needs.groupby(raw["region"].astype(str))
                   .agg(share="mean", pumps="size", need="sum").sort_values("share"))
         overall_share = needs.mean()
-        fig, ax = plt.subplots(figsize=(8, 0.32 * len(by_reg) + 1.2))
-        ax.barh(by_reg.index, by_reg["share"], color=colors[str(positive)], height=0.62)
-        ax.axvline(overall_share, color=MUTED, linestyle="--", linewidth=1,
-                   label=tr(f"all of Tanzania: {overall_share:.0%}", f"Tanzania yote: {overall_share:.0%}"))
-        for i, (share, n) in enumerate(zip(by_reg["share"], by_reg["pumps"])):
-            ax.text(share + 0.01, i, f"{share:.0%} ({n:,})", va="center", fontsize=8, color=INK2)
-        ax.set_xlim(0, 1.15)
-        ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
-        ax.grid(True, axis="x")
-        ax.grid(False, axis="y")
-        ax.legend(loc="lower right")
-        ax.set_title(tr(f"Share of water points that need a crew ({positive}), by region",
-                        f"Sehemu ya vituo vya maji vinavyohitaji timu ({positive}), kwa mkoa"))
-        show(fig, 0.7)
+        plot_rates(by_reg, overall_share,
+                   tr(f"Share of water points that need a crew ({positive}), by region",
+                      f"Sehemu ya vituo vya maji vinavyohitaji timu ({cls(positive)}), kwa mkoa"),
+                   overall_text=tr(f"all of Tanzania: {overall_share:.0%}", f"Tanzania yote: {overall_share:.0%}"))
         pick_region = st.selectbox(tr("Look up one region", "Tafuta mkoa mmoja"), sorted(by_reg.index),
                                    key="overview_region")
         r1, r2, r3 = st.columns(3)
