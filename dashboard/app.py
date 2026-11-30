@@ -37,8 +37,14 @@ def read_csv(source):
     return pd.read_csv(source, sep=None, engine="python")
 
 
-# Plot style: one palette, quiet axes, small figures
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+# Tanzanian flag colours (green, yellow, black, blue) used across the dashboard.
+# The chart versions are a little darker than the flag so they read well on white.
+TZ_GREEN, TZ_YELLOW, TZ_BLACK, TZ_BLUE = "#1EB53A", "#FCD116", "#000000", "#00A3DD"
+TZ_GREEN_DARK, TZ_BLUE_DARK = "#0E6B2B", "#0072BC"
+
+# Plot style: one palette, quiet axes, small figures. The positive class (needs crew) takes the flag blue,
+# the second class (functional) the flag green.
+SERIES = [TZ_BLUE_DARK, "#1A9E3F", "#eb6834", "#eda100", "#e87ba4", "#6250d6", "#e34948", "#52514e"]
 INK, INK2, MUTED, GRID, AXIS, OTHER = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7", "#c3c2b7"
 plt.rcParams.update({
     "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
@@ -72,13 +78,95 @@ def class_colors(values, positive):
     return order, {c: SERIES[i % len(SERIES)] for i, c in enumerate(order)}
 
 
-st.set_page_config(page_title="Tanzanian Water Pumps Dashboard", layout="wide")
-# ADAPT 2: your project title and one sentence on the business question
-st.title("Tanzanian Water Pumps: Predicting Pump Functionality")
+st.set_page_config(page_title="Tanzanian Water Pumps Dashboard", page_icon="🇹🇿", layout="wide")
 
-tab_data, tab_eda, tab_prep, tab_model, tab_value = st.tabs(
-    ["Tab 1: Data", "Tab 2: EDA", "Tab 3: Data Preparation", "Tab 4: Model Playground",
-     "Tab 5: Cost-Benefit and Budget View"])
+# Language switch: English or Kiswahili. Titles, tab names, the overview and key labels are translated;
+# the detailed technical explanations stay in English.
+LANG = "sw" if st.sidebar.radio("Language / Lugha", ["English", "Kiswahili"], horizontal=True) == "Kiswahili" else "en"
+
+
+def tr(en, sw):
+    """Return the text in the language picked in the sidebar."""
+    return sw if LANG == "sw" else en
+
+
+# The flag of Tanzania as an inline image (2:3, diagonal black band with yellow edges).
+FLAG_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 48" width="72" height="48" role="img" '
+    'aria-label="Flag of Tanzania"><defs><clipPath id="tzc"><path d="M0 0h72v48H0z"/></clipPath></defs>'
+    f'<path d="M0 48V0h72z" fill="{TZ_GREEN}"/><path d="M0 48h72V0z" fill="{TZ_BLUE}"/>'
+    f'<g clip-path="url(#tzc)"><path d="M0 48 72 0" stroke="{TZ_YELLOW}" stroke-width="19"/>'
+    f'<path d="M0 48 72 0" stroke="{TZ_BLACK}" stroke-width="13"/></g></svg>')
+
+st.markdown(f"""
+<style>
+  /* Banner in the national colours */
+  .tz-banner {{display:flex; align-items:center; gap:18px; padding:18px 22px; border-radius:10px 10px 0 0;
+               background:linear-gradient(120deg, {TZ_GREEN_DARK} 0%, {TZ_GREEN} 100%); color:#fff;}}
+  .tz-banner svg {{flex:none; border-radius:3px; box-shadow:0 0 0 2px rgba(255,255,255,.85);}}
+  .tz-title {{font-size:1.75rem; font-weight:700; line-height:1.2; margin:0;}}
+  .tz-sub {{font-size:1rem; opacity:.95; margin-top:4px;}}
+  .tz-stripe {{height:8px; border-radius:0 0 10px 10px; margin-bottom:14px;
+               background:linear-gradient(90deg, {TZ_GREEN} 0 38%, {TZ_YELLOW} 38% 43%, {TZ_BLACK} 43% 57%,
+                                          {TZ_YELLOW} 57% 62%, {TZ_BLUE} 62% 100%);}}
+  .tz-note {{font-size:.8rem; opacity:.75; margin:-6px 0 10px 2px;}}
+  @media (max-width: 640px) {{ .tz-title {{font-size:1.25rem;}} .tz-banner svg {{width:48px; height:32px;}} }}
+  /* Primary buttons in flag green */
+  button[kind="primary"], [data-testid="stBaseButton-primary"] {{
+      background-color:{TZ_GREEN_DARK} !important; border-color:{TZ_GREEN_DARK} !important; color:#fff !important;}}
+  button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {{
+      background-color:{TZ_GREEN} !important; border-color:{TZ_GREEN} !important;}}
+  /* Tabs: larger, with a green marker under the open tab */
+  .stTabs [data-baseweb="tab"] p {{font-size:1rem; font-weight:600;}}
+  .stTabs [data-baseweb="tab-highlight"] {{background-color:{TZ_GREEN} !important; height:3px;}}
+  /* Headline numbers as cards with a flag-coloured edge */
+  [data-testid="stMetric"] {{border-left:5px solid {TZ_GREEN}; padding:8px 12px; border-radius:6px;
+                             background:rgba(30,181,58,.07);}}
+  /* Section headings underlined in yellow */
+  h3 {{border-bottom:3px solid {TZ_YELLOW}; padding-bottom:.25rem;}}
+  /* Sidebar edge in the national colours */
+  [data-testid="stSidebar"] {{border-right:6px solid {TZ_BLUE};}}
+</style>
+""", unsafe_allow_html=True)
+
+# ADAPT 2: your project title and one sentence on the business question
+TITLE = tr("Tanzanian Water Pumps: Predicting Pump Functionality", "Pampu za Maji Tanzania: Kutabiri Hali ya Pampu")
+SUBTITLE = tr("Which water points need a repair crew first?",
+              "Ni vituo vipi vya maji vinahitaji timu ya matengenezo kwanza?")
+NOTE = tr("Prototype by COMM 4259 Team 5 for the Ministry of Water and RUWASA. Not an official government "
+          "website. Data: Tanzanian water points recorded 2011–2013.",
+          "Mfano wa majaribio wa Timu 5 ya COMM 4259 kwa Wizara ya Maji na RUWASA. Si tovuti rasmi ya serikali. "
+          "Data: vituo vya maji vya Tanzania vilivyorekodiwa 2011–2013.")
+st.markdown(f"""
+<div class="tz-banner">{FLAG_SVG}
+  <div><p class="tz-title">{TITLE}</p><div class="tz-sub">{SUBTITLE}</div></div>
+</div>
+<div class="tz-stripe"></div>
+<div class="tz-note">{NOTE}</div>
+""", unsafe_allow_html=True)
+
+with st.sidebar:
+    st.markdown(FLAG_SVG.replace('width="72" height="48"', 'width="96" height="64"'), unsafe_allow_html=True)
+    st.markdown(tr("**How to use this dashboard**", "**Jinsi ya kutumia dashibodi hii**"))
+    st.markdown(tr(
+        "1. **Overview**: the key findings and the recommendation.\n"
+        "2. **Which pumps to visit**: the pumps to send crews to first, and what it costs.\n"
+        "3. **Model playground**: train and compare models.\n"
+        "4. **Data, Data exploration, Data preparation**: how we got there (for analysts).",
+        "1. **Muhtasari**: matokeo makuu na pendekezo.\n"
+        "2. **Pampu za kutembelea**: pampu za kupeleka timu kwanza, na gharama yake.\n"
+        "3. **Majaribio ya modeli**: funza na linganisha modeli.\n"
+        "4. **Data, Uchunguzi wa data, Maandalizi ya data**: jinsi tulivyofikia matokeo (kwa wachambuzi)."))
+
+# The tabs are shown in this order: decision first, methodology last. The code below still runs in
+# the order data -> exploration -> preparation -> models -> cost, because each step needs the one before.
+tab_overview, tab_value, tab_model, tab_data, tab_eda, tab_prep = st.tabs([
+    tr("🏠 Overview", "🏠 Muhtasari"),
+    tr("🛠️ Which pumps to visit", "🛠️ Pampu za kutembelea"),
+    tr("🧪 Model playground", "🧪 Majaribio ya modeli"),
+    tr("📄 Data", "📄 Data"),
+    tr("📊 Data exploration", "📊 Uchunguzi wa data"),
+    tr("⚙️ Data preparation", "⚙️ Maandalizi ya data")])
 
 # ---------------------------------------------------------------- 1. Data
 def fit(n_rows):
@@ -105,7 +193,7 @@ def default_positive(frame, column, values):
 
 
 with tab_data:
-    st.subheader("What data do we have?")
+    st.subheader(tr("What data do we have?", "Tuna data gani?"))
     upload = st.file_uploader("Upload a CSV file, or leave empty to use the prepared water pumps data", type="csv")
     raw = read_csv(upload) if upload is not None else read_csv(DEFAULT_FILE)
     source_name = upload.name if upload is not None else "water_pumps_prepared.csv"
@@ -187,7 +275,7 @@ with tab_data:
 
 # ---------------------------------------------------------------- 2. EDA
 with tab_eda:
-    st.subheader("What does the data look like?")
+    st.subheader(tr("What does the data look like?", "Data inaonekanaje?"))
     numeric = [c for c in raw.select_dtypes("number").columns if c not in (target, "id")]
     order, colors = class_colors(raw[target].dropna(), positive)
     labels = raw[target].astype(str)
@@ -351,7 +439,7 @@ def prepare(raw, target, positive, choice):
 
 
 with tab_prep:
-    st.subheader("What did we do to the data, and why?")
+    st.subheader(tr("What did we do to the data, and why?", "Tulifanya nini kwenye data, na kwa nini?"))
     st.write("Each choice below is a data preparation decision. Look at the data quality checks, make "
              "your choices, and click **Apply preparation**. Write the reason for each choice in your "
              "decision table, including the choices where no action is needed.")
@@ -474,7 +562,7 @@ with tab_prep:
         st.error("After these steps, the positive class or the other class has fewer than 2 rows.")
         st.stop()
 
-    st.info(f"**The Model Playground (tab 4) trains on this prepared data:** {len(X):,} rows and "
+    st.info(f"**The Model playground tab trains on this prepared data:** {len(X):,} rows and "
             f"{X.shape[1]} input columns, with the applied choices above. To change it, change your "
             "choices and click **Apply preparation** again.")
     prepared = X.copy()
@@ -583,15 +671,50 @@ def save_runs():
     return path
 
 
+def record_run(model, name, setting_text, threshold):
+    """Evaluate a trained model on the testing data and add it as one run to the runs table.
+    Used by the Train and evaluate button and by the one-click button on the Overview tab."""
+    if hasattr(model, "predict_proba"):
+        proba = model.predict_proba(X_test)[:, 1]
+        pred = (proba >= threshold).astype(int)
+        setting_text += f"; threshold {threshold:.2f}"
+        used_threshold = threshold
+    else:
+        proba = None
+        pred = model.predict(X_test)
+        setting_text += "; no probabilities, so the model's own prediction"
+        used_threshold = None
+    tn, fp, fn, tp = confusion_matrix(y_test, pred, labels=[0, 1]).ravel()
+    st.session_state.runs.append({
+        "run": len(st.session_state.runs) + 1, "model": name, "setting": setting_text,
+        "threshold": used_threshold,
+        "accuracy": accuracy_score(y_test, pred),
+        "precision": precision_score(y_test, pred, zero_division=0),
+        "recall": recall_score(y_test, pred, zero_division=0),
+        "f1": f1_score(y_test, pred, zero_division=0),
+        "macro_f1": f1_score(y_test, pred, average="macro", zero_division=0),
+        "TP": int(tp), "FP": int(fp), "FN": int(fn), "TN": int(tn)})
+    if "run_proba" not in st.session_state:
+        st.session_state.run_proba = {}
+    run_no = len(st.session_state.runs)
+    if proba is None:
+        st.session_state.run_proba.pop(run_no, None)
+    else:
+        st.session_state.run_proba[run_no] = proba
+    st.session_state.last_report = classification_report(
+        y_test, pred, labels=[0, 1], target_names=[f"{negative} (0)", f"{positive} (1)"], zero_division=0)
+    return run_no
+
+
 with tab_model:
-    st.subheader("How well does each model work?")
+    st.subheader(tr("How well does each model work?", "Kila modeli inafanya kazi vizuri kiasi gani?"))
     choices_text = "; ".join(f"{step}: {done}" for step, done in log if step != "Target")
-    st.info(f"**Data used here: the prepared data from tab 3** ({len(X):,} rows, {X.shape[1]} input "
-            f"columns; target {positive} = 1). Applied choices: {choices_text}. To train on different "
-            "data, go to tab 3, change the choices, and click **Apply preparation**.")
-    with st.expander("How to use the Model Playground", expanded=True):
+    st.info(f"**Data used here: the prepared data from the Data preparation tab** ({len(X):,} rows, "
+            f"{X.shape[1]} input columns; target {positive} = 1). Applied choices: {choices_text}. To train on "
+            "different data, go to the Data preparation tab, change the choices, and click **Apply preparation**.")
+    with st.expander("How to use the Model Playground", expanded=False):
         st.markdown(
-            "0. Every model here trains on the **prepared data** from tab 3 (the last applied choices).\n"
+            "0. Every model here trains on the **prepared data** from the Data preparation tab (the last applied choices).\n"
             "1. Leave the testing share at 0.2 (the notebook's 80/20 split) unless you have a reason to change it.\n"
             "2. Pick a **Model**, then set its parameters in the boxes below it.\n"
             "3. To tune instead, check **Tune with GridSearchCV** and type the values to try for each "
@@ -683,35 +806,7 @@ with tab_model:
             st.error(f"Could not train the model: {err}. No run was added.")
         else:
             bar.progress(0.8, text="Step 3 of 3: evaluating on the testing data")
-            if hasattr(model, "predict_proba"):
-                proba = model.predict_proba(X_test)[:, 1]
-                pred = (proba >= threshold).astype(int)
-                setting_text += f"; threshold {threshold:.2f}"
-                used_threshold = threshold
-            else:
-                proba = None
-                pred = model.predict(X_test)
-                setting_text += "; no probabilities, so the model's own prediction"
-                used_threshold = None
-            tn, fp, fn, tp = confusion_matrix(y_test, pred, labels=[0, 1]).ravel()
-            st.session_state.runs.append({
-                "run": len(st.session_state.runs) + 1, "model": name, "setting": setting_text,
-                "threshold": used_threshold,
-                "accuracy": accuracy_score(y_test, pred),
-                "precision": precision_score(y_test, pred, zero_division=0),
-                "recall": recall_score(y_test, pred, zero_division=0),
-                "f1": f1_score(y_test, pred, zero_division=0),
-                "macro_f1": f1_score(y_test, pred, average="macro", zero_division=0),
-                "TP": int(tp), "FP": int(fp), "FN": int(fn), "TN": int(tn)})
-            if "run_proba" not in st.session_state:
-                st.session_state.run_proba = {}
-            run_no = len(st.session_state.runs)
-            if proba is None:
-                st.session_state.run_proba.pop(run_no, None)
-            else:
-                st.session_state.run_proba[run_no] = proba
-            st.session_state.last_report = classification_report(
-                y_test, pred, labels=[0, 1], target_names=[f"{negative} (0)", f"{positive} (1)"], zero_division=0)
+            record_run(model, name, setting_text, threshold)
             bar.progress(1.0, text="Done")
             st.success(f"Run {len(st.session_state.runs)} added: {name}. Its results are below, and the "
                        "runs table at the bottom now has this run.")
@@ -721,12 +816,22 @@ with tab_model:
         heading = "Last successful run (the run above failed)" if failed else "Latest run"
         st.write(f"**{heading}. Run {last['run']}: {last['model']}** ({last['setting']})")
         c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric("Accuracy", f"{last['accuracy']:.3f}")
-        c2.metric(f"Precision ({positive})", f"{last['precision']:.3f}")
-        c3.metric(f"Recall ({positive})", f"{last['recall']:.3f}")
-        c4.metric(f"F1 ({positive})", f"{last['f1']:.3f}")
-        c5.metric("Macro F1 (both classes)", f"{last['macro_f1']:.3f}")
-        st.write("Confusion matrix on the testing data (TP in the top left, as in the cost matrix on tab 5)")
+        c1.metric("Accuracy", f"{last['accuracy']:.3f}",
+                  help="Share of all testing pumps the model labels correctly.")
+        c2.metric(f"Precision ({positive})", f"{last['precision']:.3f}",
+                  help=f"Of the pumps the model sends a crew to, the share that really is {positive}. "
+                       "Low precision = many wasted trips.")
+        c3.metric(f"Recall ({positive})", f"{last['recall']:.3f}",
+                  help=f"Of all pumps that really are {positive}, the share the model finds. "
+                       "Low recall = broken pumps missed.")
+        c4.metric(f"F1 ({positive})", f"{last['f1']:.3f}",
+                  help="One score that balances precision and recall (1 = perfect).")
+        c5.metric("Macro F1 (both classes)", f"{last['macro_f1']:.3f}",
+                  help="The F1 score averaged over both classes; the team's main score for comparing models.")
+        st.caption("In plain words: **recall** = how many broken pumps we find; **precision** = how many crew "
+                   "trips are not wasted. Hover over the ⓘ next to each number for more.")
+        st.write("Confusion matrix on the testing data (TP in the top left, as in the cost matrix on the "
+                 "Which pumps to visit tab)")
         st.table(pd.DataFrame([[last["TP"], last["FN"]], [last["FP"], last["TN"]]],
                               index=[f"Actual {positive} (1)", f"Actual {negative} (0)"],
                               columns=[f"Predicted {positive} (1)", f"Predicted {negative} (0)"]))
@@ -773,8 +878,11 @@ def cost_cell(column, cell, label):
 
 
 with tab_value:
+    # The budget view is the part the Ministry acts on, so it is shown first; its code is further down.
+    budget_box = st.container()
+    st.divider()
     # ADAPT 7: describe your business case in the text below, and set DEFAULT_AMOUNTS above to your cost matrix
-    st.subheader("What does each model cost?")
+    st.subheader(tr("What does each model cost?", "Kila modeli inagharimu kiasi gani?"))
     st.write("Each cell of the cost matrix holds the cost of one pump, in USD. The cells start with the "
              "team's amounts: a crew trip costs about USD 39, a repair adds USD 62, and a missed broken pump "
              "adds USD 225 of downtime (150 people x 30 days x USD 0.05 per person-day, an assumption). "
@@ -787,7 +895,8 @@ with tab_value:
 
     st.write("**Step 1. The models you trained in the Model Playground (testing data)**")
     if not st.session_state.runs:
-        st.info("No runs yet. Train at least one model on tab 4; its confusion matrix appears here, "
+        st.info("No runs yet. Train at least one model on the Model playground tab (or click **Run the team's "
+                "recommended model** on the Overview tab); its confusion matrix appears here, "
                 "and the cost matrix below is applied to it.")
     else:
         st.caption("Each confusion matrix counts the testing cases. The expected cost multiplies each "
@@ -889,7 +998,7 @@ with tab_value:
         bars = base.mark_bar(height=22, cornerRadiusEnd=4).encode(color=alt.Color(
             "kind:N", title=None, legend=alt.Legend(orient="top"),
             scale=alt.Scale(domain=["Lowest-cost run", "Model run", "Baseline"],
-                            range=["#184f95", SERIES[0], OTHER])))
+                            range=[TZ_GREEN_DARK, SERIES[0], OTHER])))
         pos = base.transform_filter("datum['expected cost ($)'] >= 0").mark_text(
             align="left", dx=6, color=INK2, fontSize=12).encode(text="amount:N")
         neg = base.transform_filter("datum['expected cost ($)'] < 0").mark_text(
@@ -903,67 +1012,236 @@ with tab_value:
                      f"({money(best['cost per case ($)'], 2)} per case)").replace("$", "\\$")
         st.write(f"Lowest expected cost on the testing data: **{best['option']}**, {best_text}. "
                  "A negative expected cost is a net benefit.")
-    st.subheader("Budget view: which pumps to visit when crews cannot reach every pump")
-    st.write("The Ministry cannot afford to inspect every pump. This view ranks the testing pumps by the "
-             "model's predicted risk and visits the top share. It compares the result with a random choice "
-             "of the same number of pumps, which stands in for the current ad hoc process. It does not use "
-             "the cost matrix.")
-    run_proba = st.session_state.get("run_proba", {})
-    budget_runs = [r for r in st.session_state.runs if r["run"] in run_proba]
-    if not budget_runs:
-        st.info("Train at least one model with probabilities on tab 4 (for example the random forest) to "
-                "see the budget view.")
-    else:
-        labels_by_run = {r["run"]: f"Run {r['run']}: {r['model']} ({r['setting']})" for r in budget_runs}
-        run_number = st.selectbox("Run used to rank the pumps", list(labels_by_run),
-                                  format_func=labels_by_run.get, key="budget_run")
-        shares = st.multiselect("Budget levels (share of pumps visited)", [0.10, 0.25, 0.40, 0.50, 0.75],
-                                default=[0.25, 0.40, 0.50], format_func=lambda s: f"{s:.0%}",
-                                key="budget_shares")
-        PEOPLE_PER_PUMP, EXTRA_DAYS_DOWN = 150, 30
-        actual = y_test.to_numpy()
-        ranked = actual[np.argsort(-run_proba[run_number], kind="stable")]
-        total = int(ranked.sum())
-        budget_rows = []
-        for share in sorted(shares):
-            visits = int(share * len(ranked))
-            found_model = int(ranked[:visits].sum())
-            found_random = total * share
-            extra = found_model - found_random
-            budget_rows.append({
-                "budget (share of pumps)": f"{share:.0%}", "visits": visits,
-                "broken found: model": found_model,
-                "share of broken found: model (%)": round(100 * found_model / total, 1),
-                "broken found: random choice": round(found_random),
-                "extra broken found": round(extra),
-                "person-days of water restored": round(extra * PEOPLE_PER_PUMP * EXTRA_DAYS_DOWN)})
-        if budget_rows:
-            st.dataframe(pd.DataFrame(budget_rows), hide_index=True)
-        st.caption(f"Testing pumps only ({len(actual):,}; {total:,} need a crew). Person-days restored = extra "
-                   "broken pumps found x 150 people x 30 days (assumptions C6a and C6b). The current ad hoc "
-                   "process is probably better than random, so the extra pumps found are an upper bound (B7). "
-                   "The notebook also runs this view on all 48,504 pumps with out-of-fold predictions.")
-
-        st.markdown("**Priority list: the testing pumps in visit order (highest risk first)**")
-        st.warning(f"**Two limits of this list. Read them before using it.**  \n"
-                   f"1. **Only the {len(actual):,} testing pumps are ranked, not every pump.** The model learned "
-                   "from the other pumps, so their risk scores would look better than they really are. The "
-                   "list also leaves out the 18.3% of pumps the notebook dropped (placeholder coordinates or "
-                   "missing permit, public meeting or scheme management records).  \n"
-                   "2. **This is a demonstration, not a list to send crews with.** The data is from 2011–2013, "
-                   "and we already know whether each of these pumps needed a crew; that is what lets us check "
-                   "the ranking. For real use, the Ministry must retrain the model on all pumps and score "
-                   "current pump records (Phase 2, item D18 in DECISIONS_AND_ASSUMPTIONS.md).")
-        order_idx = np.argsort(-run_proba[run_number], kind="stable")
-        if len(X) != len(raw):
-            st.info("The priority list needs every row of the file, so it only shows when Tab 3 keeps all rows "
-                    "(no rows removed for duplicates, missing values or outliers).")
+    with budget_box:   # shown at the top of this tab (the container is created above)
+        st.subheader(tr("Budget view: which pumps to visit when crews cannot reach every pump",
+                        "Mtazamo wa bajeti: pampu zipi zitembelewe wakati timu haziwezi kufikia kila pampu"))
+        st.write("The Ministry cannot afford to inspect every pump. This view ranks the testing pumps by the "
+                 "model's predicted risk and visits the top share. It compares the result with a random choice "
+                 "of the same number of pumps, which stands in for the current ad hoc process. It does not use "
+                 "the cost matrix (that comparison is further down this page).")
+        run_proba = st.session_state.get("run_proba", {})
+        budget_runs = [r for r in st.session_state.runs if r["run"] in run_proba]
+        if not budget_runs:
+            st.info(tr("Click **Run the team's recommended model** on the Overview tab, or train a model with "
+                       "probabilities (for example the random forest) on the Model playground tab, to see the "
+                       "budget view.",
+                       "Bofya **Endesha modeli inayopendekezwa na timu** kwenye kichupo cha Muhtasari, au funza "
+                       "modeli kwenye kichupo cha Majaribio ya modeli, ili kuona mtazamo wa bajeti."))
         else:
-            info_cols = [c for c in ["id", "region", "lga"] if c in raw.columns]
-            priority = raw.loc[X_test.index[order_idx], info_cols].reset_index(drop=True)
-            priority.insert(0, "visit order", np.arange(1, len(priority) + 1))
-            priority["risk score (P needs crew)"] = np.round(run_proba[run_number][order_idx], 3)
-            priority[f"actually {positive}?"] = np.where(actual[order_idx] == 1, "yes", "no")
-            st.dataframe(priority, hide_index=True, height=400)
-            st.download_button("Download the priority list as CSV", priority.to_csv(index=False),
-                               file_name="priority_list.csv", mime="text/csv")
+            labels_by_run = {r["run"]: f"Run {r['run']}: {r['model']} ({r['setting']})" for r in budget_runs}
+            run_number = st.selectbox("Run used to rank the pumps", list(labels_by_run),
+                                      format_func=labels_by_run.get, key="budget_run")
+            shares = st.multiselect("Budget levels (share of pumps visited)", [0.10, 0.25, 0.40, 0.50, 0.75],
+                                    default=[0.25, 0.40, 0.50], format_func=lambda s: f"{s:.0%}",
+                                    key="budget_shares")
+            PEOPLE_PER_PUMP, EXTRA_DAYS_DOWN = 150, 30
+            actual = y_test.to_numpy()
+            ranked = actual[np.argsort(-run_proba[run_number], kind="stable")]
+            total = int(ranked.sum())
+            budget_rows = []
+            for share in sorted(shares):
+                visits = int(share * len(ranked))
+                found_model = int(ranked[:visits].sum())
+                found_random = total * share
+                extra = found_model - found_random
+                budget_rows.append({
+                    "budget (share of pumps)": f"{share:.0%}", "visits": visits,
+                    "broken found: model": found_model,
+                    "share of broken found: model (%)": round(100 * found_model / total, 1),
+                    "broken found: random choice": round(found_random),
+                    "extra broken found": round(extra),
+                    "person-days of water restored": round(extra * PEOPLE_PER_PUMP * EXTRA_DAYS_DOWN)})
+            if budget_rows:
+                st.dataframe(pd.DataFrame(budget_rows), hide_index=True)
+            st.caption(f"Testing pumps only ({len(actual):,}; {total:,} need a crew). Person-days restored = extra "
+                       "broken pumps found x 150 people x 30 days (assumptions C6a and C6b). The current ad hoc "
+                       "process is probably better than random, so the extra pumps found are an upper bound (B7). "
+                       "The notebook also runs this view on all 48,504 pumps with out-of-fold predictions.")
+
+            st.markdown("**Priority list: the testing pumps in visit order (highest risk first)**")
+            st.warning(f"**Two limits of this list. Read them before using it.**  \n"
+                       f"1. **Only the {len(actual):,} testing pumps are ranked, not every pump.** The model learned "
+                       "from the other pumps, so their risk scores would look better than they really are. The "
+                       "list also leaves out the 18.3% of pumps the notebook dropped (placeholder coordinates or "
+                       "missing permit, public meeting or scheme management records).  \n"
+                       "2. **This is a demonstration, not a list to send crews with.** The data is from 2011–2013, "
+                       "and we already know whether each of these pumps needed a crew; that is what lets us check "
+                       "the ranking. For real use, the Ministry must retrain the model on all pumps and score "
+                       "current pump records (Phase 2, item D18 in DECISIONS_AND_ASSUMPTIONS.md).")
+            order_idx = np.argsort(-run_proba[run_number], kind="stable")
+            if len(X) != len(raw):
+                st.info("The priority list needs every row of the file, so it only shows when the Data "
+                        "preparation tab keeps all rows "
+                        "(no rows removed for duplicates, missing values or outliers).")
+            else:
+                info_cols = [c for c in ["id", "region", "lga"] if c in raw.columns]
+                priority = raw.loc[X_test.index[order_idx], info_cols].reset_index(drop=True)
+                priority.insert(0, "visit order", np.arange(1, len(priority) + 1))
+                priority["risk score (P needs crew)"] = np.round(run_proba[run_number][order_idx], 3)
+                priority[f"actually {positive}?"] = np.where(actual[order_idx] == 1, "yes", "no")
+                st.dataframe(priority, hide_index=True, height=400)
+                st.download_button("Download the priority list as CSV", priority.to_csv(index=False),
+                                   file_name="priority_list.csv", mime="text/csv")
+
+                # Planning is done per region, so summarise the top of the list by region.
+                if "region" in priority.columns:
+                    st.markdown(tr("**Crew visits by region**", "**Ziara za timu kwa mkoa**"))
+                    region_share = st.select_slider(
+                        tr("Budget (share of the testing pumps visited)",
+                           "Bajeti (sehemu ya pampu za majaribio zinazotembelewa)"),
+                        [0.10, 0.25, 0.40, 0.50, 0.75], value=0.40, format_func=lambda s: f"{s:.0%}",
+                        key="region_budget")
+                    top = priority.head(int(region_share * len(priority)))
+                    found_col = f"actually {positive}?"
+                    by_region = (top.groupby("region")
+                                 .agg(**{"crew visits": ("visit order", "size"),
+                                         "broken pumps found": (found_col, lambda s: int((s == "yes").sum()))})
+                                 .sort_values("crew visits", ascending=False))
+                    by_region["share of visits (%)"] = (100 * by_region["crew visits"] / len(top)).round(1)
+                    st.dataframe(by_region, height=min(400, fit(len(by_region))))
+                    st.caption(tr(f"If crews visit the {len(top):,} highest-risk testing pumps, this is how the "
+                                  "visits split over the regions. Use it to plan crews and budgets per region.",
+                                  f"Timu zikitembelea pampu {len(top):,} zenye hatari kubwa zaidi, hivi ndivyo "
+                                  "ziara zinavyogawanyika kwa mikoa. Tumia jedwali hili kupanga timu na bajeti "
+                                  "kwa kila mkoa."))
+                    st.download_button(tr("Download the visits by region as CSV", "Pakua ziara kwa mkoa (CSV)"),
+                                       by_region.to_csv(), file_name="visits_by_region.csv", mime="text/csv")
+
+# ---------------------------------------------------------------- 0. Overview (shown as the first tab)
+# This block runs last because it uses the prepared data and the runs from the other tabs,
+# but st.tabs above shows it first. The key findings are the team's results from README.md.
+TEAM_MODEL, TEAM_THRESHOLD = "Random forest", 0.25
+
+with tab_overview:
+    st.subheader(tr("Overview: where should repair crews go first?",
+                    "Muhtasari: timu za matengenezo ziende wapi kwanza?"))
+    st.write(tr(
+        "Many rural water points in Tanzania are broken, and crews do not know in advance which ones. "
+        "This dashboard uses a model to give each water point a **risk score**: the chance that it needs a "
+        "repair crew. Visiting the highest-risk pumps first finds far more broken pumps for the same budget.",
+        "Vituo vingi vya maji vijijini Tanzania ni vibovu, na timu hazijui mapema ni vipi. Dashibodi hii "
+        "inatumia modeli kumpa kila kituo cha maji **alama ya hatari**: uwezekano kwamba kinahitaji timu ya "
+        "matengenezo. Kutembelea pampu zenye hatari kubwa kwanza kunagundua pampu mbovu nyingi zaidi kwa "
+        "bajeti ileile."))
+
+    st.markdown(tr("**Key findings from the team's analysis**", "**Matokeo makuu ya uchambuzi wa timu**"))
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric(tr("Water points need a crew", "Vituo vinavyohitaji timu"), "≈ 45%",
+              help=tr("Share of recorded water points (2011–2013) that are broken or need repair.",
+                      "Sehemu ya vituo vilivyorekodiwa (2011–2013) ambavyo ni vibovu au vinahitaji matengenezo."))
+    k2.metric(tr("Broken pumps found", "Pampu mbovu zinazogunduliwa"), "94.75%",
+              help=tr("When crews visit every pump with a risk score of 25% or more.",
+                      "Timu zikitembelea kila pampu yenye alama ya hatari ya 25% au zaidi."))
+    k3.metric(tr("Fewer wasted visits", "Ziara chache zisizo na faida"), "53%",
+              help=tr("Compared with inspecting every pump.", "Ukilinganisha na kukagua kila pampu."))
+    k4.metric(tr("Found with a 40% budget", "Zinazogunduliwa kwa bajeti ya 40%"), "75%",
+              delta=tr("+35 points vs. random (40%)", "+35 dhidi ya bahati nasibu (40%)"),
+              help=tr("If crews can visit only 40% of pumps: the risk ranking finds 75% of broken pumps, "
+                      "a random choice (stand-in for today's ad hoc process) finds 40%.",
+                      "Timu zikiweza kutembelea 40% tu ya pampu: mpangilio wa hatari unagundua 75% ya pampu "
+                      "mbovu, chaguo la bahati nasibu linagundua 40%."))
+    st.caption(tr("Source: the team's random forest (macro F1 0.82, AUC 0.91) on the held-out test pumps; "
+                  "see README.md and reports/EVALUATION_DECISIONS.md. Expected costs are 9.3% lower than "
+                  "inspecting every pump.",
+                  "Chanzo: modeli ya timu (random forest; macro F1 0.82, AUC 0.91) kwenye pampu za majaribio; "
+                  "angalia README.md na reports/EVALUATION_DECISIONS.md. Gharama zinazotarajiwa ni 9.3% chini "
+                  "kuliko kukagua kila pampu."))
+    st.success(tr(
+        "**Recommendation:** send repair crews to the highest-risk water points first. Where the budget "
+        "allows, visit every pump with a risk score of 25% or higher.",
+        "**Pendekezo:** peleka timu za matengenezo kwanza kwenye vituo vya maji vyenye hatari kubwa zaidi. "
+        "Bajeti ikiruhusu, tembelea kila pampu yenye alama ya hatari ya 25% au zaidi."))
+
+    # Live results: one click trains the team's model with its notebook settings and adds it as a run.
+    st.markdown(tr("**Check it yourself on this data**", "**Hakiki mwenyewe kwa data hii**"))
+    run_proba = st.session_state.get("run_proba", {})
+    proba_runs = [r for r in st.session_state.runs if r["run"] in run_proba]
+    if st.button(tr("Run the team's recommended model", "Endesha modeli inayopendekezwa na timu"),
+                 type="primary", key="quick_run"):
+        team_params = {p: (None if spec[1] == "None" else spec[1]) for p, spec in SPECS[TEAM_MODEL][2].items()}
+        with st.spinner(tr("Training the random forest (this can take a minute)...",
+                           "Inafunza modeli (inaweza kuchukua dakika moja)...")):
+            team_model = make_pipeline(TEAM_MODEL, team_params).fit(X_train, y_train)
+            record_run(team_model, TEAM_MODEL, str(team_params), TEAM_THRESHOLD)
+        st.rerun()
+    if not proba_runs:
+        st.caption(tr("This trains the team's random forest on the prepared data and adds it as a run. The "
+                      "Which pumps to visit tab then shows the priority list and the budget view.",
+                      "Hii inafunza modeli ya timu kwenye data iliyoandaliwa na kuiongeza kama jaribio. Kichupo "
+                      "cha Pampu za kutembelea kisha kinaonyesha orodha ya vipaumbele na mtazamo wa bajeti."))
+    else:
+        latest = proba_runs[-1]
+        proba_now, actual_now = run_proba[latest["run"]], y_test.to_numpy()
+        total_now = max(int(actual_now.sum()), 1)
+        ranked_now = actual_now[np.argsort(-proba_now, kind="stable")]
+        visits_40 = int(0.40 * len(ranked_now))
+        found_40 = ranked_now[:visits_40].sum() / total_now
+        flagged = proba_now >= TEAM_THRESHOLD
+        st.write(tr(f"Results of **run {latest['run']}: {latest['model']}** on the {len(actual_now):,} testing pumps:",
+                    f"Matokeo ya **jaribio {latest['run']}: {latest['model']}** kwenye pampu "
+                    f"{len(actual_now):,} za majaribio:"))
+        l1, l2, l3 = st.columns(3)
+        l1.metric(tr("Found with a 40% budget", "Zinazogunduliwa kwa bajeti ya 40%"), f"{found_40:.0%}",
+                  delta=tr(f"{100 * (found_40 - 0.40):+.0f} points vs. random",
+                           f"{100 * (found_40 - 0.40):+.0f} dhidi ya bahati nasibu"))
+        l2.metric(tr("Pumps with risk ≥ 25%", "Pampu zenye hatari ≥ 25%"), f"{flagged.mean():.0%}",
+                  help=tr("Share of testing pumps a crew would visit under the recommendation.",
+                          "Sehemu ya pampu ambazo timu ingetembelea kwa pendekezo hili."))
+        l3.metric(tr("Broken pumps found at risk ≥ 25%", "Pampu mbovu zinazogunduliwa (hatari ≥ 25%)"),
+                  f"{(flagged & (actual_now == 1)).sum() / total_now:.0%}")
+        st.caption(tr("Open the **Which pumps to visit** tab for the priority list and the visits by region.",
+                      "Fungua kichupo cha **Pampu za kutembelea** kuona orodha ya vipaumbele na ziara kwa mkoa."))
+
+    # Where are the broken pumps? Share needing a crew per region, from the prepared data file.
+    if "region" in raw.columns:
+        st.markdown(tr("**Where are the pumps that need a crew?**", "**Pampu zinazohitaji timu ziko wapi?**"))
+        needs = raw[target].astype(str) == str(positive)
+        by_reg = (needs.groupby(raw["region"].astype(str))
+                  .agg(share="mean", pumps="size", need="sum").sort_values("share"))
+        overall_share = needs.mean()
+        fig, ax = plt.subplots(figsize=(8, 0.32 * len(by_reg) + 1.2))
+        ax.barh(by_reg.index, by_reg["share"], color=colors[str(positive)], height=0.62)
+        ax.axvline(overall_share, color=MUTED, linestyle="--", linewidth=1,
+                   label=tr(f"all of Tanzania: {overall_share:.0%}", f"Tanzania yote: {overall_share:.0%}"))
+        for i, (share, n) in enumerate(zip(by_reg["share"], by_reg["pumps"])):
+            ax.text(share + 0.01, i, f"{share:.0%} ({n:,})", va="center", fontsize=8, color=INK2)
+        ax.set_xlim(0, 1.15)
+        ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
+        ax.grid(True, axis="x")
+        ax.grid(False, axis="y")
+        ax.legend(loc="lower right")
+        ax.set_title(tr(f"Share of water points that need a crew ({positive}), by region",
+                        f"Sehemu ya vituo vya maji vinavyohitaji timu ({positive}), kwa mkoa"))
+        show(fig, 0.7)
+        pick_region = st.selectbox(tr("Look up one region", "Tafuta mkoa mmoja"), sorted(by_reg.index),
+                                   key="overview_region")
+        r1, r2, r3 = st.columns(3)
+        r1.metric(tr("Water points in the data", "Vituo vya maji kwenye data"),
+                  f"{int(by_reg.loc[pick_region, 'pumps']):,}")
+        r2.metric(tr("Need a crew", "Vinahitaji timu"), f"{int(by_reg.loc[pick_region, 'need']):,}")
+        r3.metric(tr("Share that need a crew", "Sehemu inayohitaji timu"),
+                  f"{by_reg.loc[pick_region, 'share']:.0%}",
+                  delta=tr(f"{100 * (by_reg.loc[pick_region, 'share'] - overall_share):+.0f} points vs. national",
+                           f"{100 * (by_reg.loc[pick_region, 'share'] - overall_share):+.0f} dhidi ya kitaifa"),
+                  delta_color="inverse")
+        st.caption(tr("Counts use the prepared data file (2011–2013 records), not live data.",
+                      "Takwimu zinatumia faili la data iliyoandaliwa (rekodi za 2011–2013), si data ya sasa."))
+
+    with st.expander(tr("Words used in this dashboard, in plain language", "Maneno yaliyotumika, kwa lugha rahisi")):
+        st.markdown(tr(
+            "- **Risk score**: the model's estimate of the chance that a pump needs a repair crew (0–100%).\n"
+            "- **Needs crew**: the pump is broken or needs repair. **Functional**: the pump works.\n"
+            "- **Recall**: of all broken pumps, the share the model finds.\n"
+            "- **Precision**: of the pumps crews are sent to, the share that really are broken.\n"
+            "- **F1 / macro F1**: one score that balances recall and precision (1 = perfect).\n"
+            "- **Threshold**: the risk score above which a crew is sent (team choice: 25%).\n"
+            "- **Budget level**: the share of pumps crews can visit.\n"
+            "- **Testing pumps**: pumps the model did not learn from, used to check it honestly.",
+            "- **Alama ya hatari**: makadirio ya modeli ya uwezekano kwamba pampu inahitaji timu (0–100%).\n"
+            "- **Inahitaji timu**: pampu ni mbovu au inahitaji matengenezo. **Inafanya kazi**: pampu ni nzima.\n"
+            "- **Recall**: kati ya pampu zote mbovu, sehemu ambayo modeli inagundua.\n"
+            "- **Precision**: kati ya pampu ambazo timu zinatumwa, sehemu ambayo kweli ni mbovu.\n"
+            "- **F1 / macro F1**: alama moja inayosawazisha recall na precision (1 = kamili).\n"
+            "- **Kizingiti**: alama ya hatari ambayo juu yake timu inatumwa (chaguo la timu: 25%).\n"
+            "- **Kiwango cha bajeti**: sehemu ya pampu ambazo timu zinaweza kutembelea.\n"
+            "- **Pampu za majaribio**: pampu ambazo modeli haikujifunza kutoka kwazo, zinazotumika kuikagua."))
