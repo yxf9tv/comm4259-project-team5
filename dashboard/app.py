@@ -5,6 +5,7 @@ import os
 import time
 
 import altair as alt
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -82,12 +83,33 @@ st.set_page_config(page_title="Tanzanian Water Pumps Dashboard", page_icon="🇹
 
 # Language switch: English or Kiswahili. Titles, tab names, the overview and key labels are translated;
 # the detailed technical explanations stay in English.
-LANG = "sw" if st.sidebar.radio("Language / Lugha", ["English", "Kiswahili"], horizontal=True) == "Kiswahili" else "en"
+# The page address can carry the choices (?lang=sw&view=expert), so the reset link below keeps them.
+LANG = "sw" if st.sidebar.radio("Language / Lugha", ["English", "Kiswahili"], horizontal=True, key="lang_choice",
+                                index=1 if st.query_params.get("lang") == "sw" else 0) == "Kiswahili" else "en"
 
 
 def tr(en, sw):
     """Return the text in the language picked in the sidebar."""
     return sw if LANG == "sw" else en
+
+
+# Simple view shows only the tabs a manager needs; Expert view shows every tab. Nothing is removed:
+# the technical tabs are only hidden from the tab bar, and all their settings keep working.
+EXPERT = st.sidebar.radio(
+    tr("View", "Mwonekano"), ["simple", "expert"],
+    format_func=lambda v: tr("Simple (managers)", "Rahisi (mameneja)") if v == "simple"
+    else tr("Expert (analysts)", "Kitaalamu (wachambuzi)"),
+    index=1 if st.query_params.get("view") == "expert" else 0, key="view_choice",
+    help=tr("Simple: overview, crew planning and management insights. Expert: also the model and data tabs.",
+            "Rahisi: muhtasari, mpango wa timu na maarifa ya usimamizi. Kitaalamu: pia vichupo vya modeli na data.")
+) == "expert"
+
+CLASS_SW = {"functional": "inafanya kazi", "needs crew": "inahitaji timu"}
+
+
+def cls(value):
+    """A class name (functional / needs crew) in the picked language, for charts and labels."""
+    return CLASS_SW.get(str(value), str(value)) if LANG == "sw" else str(value)
 
 
 # The flag of Tanzania as an inline image (2:3, diagonal black band with yellow edges).
@@ -128,6 +150,9 @@ st.markdown(f"""
   [data-testid="stSidebar"] {{border-right:6px solid {TZ_BLUE};}}
 </style>
 """, unsafe_allow_html=True)
+if not EXPERT:   # Simple view: hide the tab buttons of the technical tabs (4th tab onwards)
+    st.markdown('<style>.stTabs [data-baseweb="tab-list"] button:nth-of-type(n+4) {display:none;}</style>',
+                unsafe_allow_html=True)
 
 # ADAPT 2: your project title and one sentence on the business question
 TITLE = tr("Tanzanian Water Pumps: Predicting Pump Functionality", "Pampu za Maji Tanzania: Kutabiri Hali ya Pampu")
@@ -150,19 +175,34 @@ with st.sidebar:
     st.markdown(tr("**How to use this dashboard**", "**Jinsi ya kutumia dashibodi hii**"))
     st.markdown(tr(
         "1. **Overview**: the key findings and the recommendation.\n"
-        "2. **Which pumps to visit**: the pumps to send crews to first, and what it costs.\n"
-        "3. **Model playground**: train and compare models.\n"
-        "4. **Data, Data exploration, Data preparation**: how we got there (for analysts).",
+        "2. **Which pumps to visit**: plan crew visits for your region and download the list.\n"
+        "3. **Management insights**: which pump types, installers and places break most.\n"
+        "4. *Expert view only:* **Model playground, Data, Data exploration, Data preparation** "
+        "(how we got there, for analysts).",
         "1. **Muhtasari**: matokeo makuu na pendekezo.\n"
-        "2. **Pampu za kutembelea**: pampu za kupeleka timu kwanza, na gharama yake.\n"
-        "3. **Majaribio ya modeli**: funza na linganisha modeli.\n"
-        "4. **Data, Uchunguzi wa data, Maandalizi ya data**: jinsi tulivyofikia matokeo (kwa wachambuzi)."))
+        "2. **Pampu za kutembelea**: panga ziara za timu kwa mkoa wako na pakua orodha.\n"
+        "3. **Maarifa ya usimamizi**: aina za pampu, wajenzi na maeneo yanayoharibika zaidi.\n"
+        "4. *Mwonekano wa kitaalamu tu:* **Majaribio ya modeli, Data, Uchunguzi wa data, Maandalizi ya data** "
+        "(jinsi tulivyofikia matokeo, kwa wachambuzi)."))
+    if EXPERT:
+        # Reloading the page starts a fresh session, so every setting goes back to the team's defaults.
+        st.markdown(f'<a href="?lang={LANG}&view=expert" target="_self">'
+                    f'{tr("↺ Reset to team settings", "↺ Rudisha mipangilio ya timu")}</a>', unsafe_allow_html=True)
+        st.caption(tr("Restores the team's preparation and model settings. Your own runs are cleared; "
+                      "save or download them first.",
+                      "Inarudisha mipangilio ya timu. Majaribio yako yanafutwa; yahifadhi au yapakue kwanza."))
+    tzs_rate = st.number_input(tr("Also show costs in TZS: shillings per US dollar (0 = off)",
+                                  "Onyesha gharama pia kwa TZS: shilingi kwa dola moja (0 = zima)"),
+                               min_value=0.0, value=0.0, step=50.0, key="tzs_rate",
+                               help=tr("Type today's exchange rate to add a TZS column to the cost table.",
+                                       "Andika kiwango cha leo cha kubadilisha fedha ili kuongeza safu ya TZS."))
 
 # The tabs are shown in this order: decision first, methodology last. The code below still runs in
 # the order data -> exploration -> preparation -> models -> cost, because each step needs the one before.
-tab_overview, tab_value, tab_model, tab_data, tab_eda, tab_prep = st.tabs([
+tab_overview, tab_value, tab_insights, tab_model, tab_data, tab_eda, tab_prep = st.tabs([
     tr("🏠 Overview", "🏠 Muhtasari"),
     tr("🛠️ Which pumps to visit", "🛠️ Pampu za kutembelea"),
+    tr("💡 Management insights", "💡 Maarifa ya usimamizi"),
     tr("🧪 Model playground", "🧪 Majaribio ya modeli"),
     tr("📄 Data", "📄 Data"),
     tr("📊 Data exploration", "📊 Uchunguzi wa data"),
@@ -283,13 +323,14 @@ with tab_eda:
     # Top row: the target distribution
     counts = labels.value_counts().reindex(order).fillna(0).astype(int)
     fig, ax = plt.subplots(figsize=(6, 3.2))
-    bars = ax.bar(counts.index, counts.values, width=0.55,
+    bars = ax.bar([cls(c) for c in counts.index], counts.values, width=0.55,
                   color=[colors[c] for c in counts.index], edgecolor="white", linewidth=2)
     for b, n in zip(bars, counts.values):
         ax.text(b.get_x() + b.get_width() / 2, n, f"{n:,} ({n / counts.sum():.0%})",
                 ha="center", va="bottom", fontsize=9, color=INK2)
-    ax.set_title(f"Target distribution: {target} (all {len(raw):,} rows in the file, before preparation)")
-    ax.set_ylabel("rows")
+    ax.set_title(tr(f"Target distribution: {target} (all {len(raw):,} rows in the file, before preparation)",
+                    f"Mgawanyo wa lengo: {target} (safu zote {len(raw):,} za faili, kabla ya maandalizi)"))
+    ax.set_ylabel(tr("rows", "safu"))
     ax.set_ylim(0, counts.max() * 1.18)
     show(fig, 0.5)
 
@@ -314,18 +355,22 @@ with tab_eda:
         if shown and shown[0] in raw.columns and (shown[1] == COUNT or shown[1] in raw.columns):
             x_show, y_show = shown
             fig, ax = plt.subplots(figsize=(9, 4))
+            hue_labels = labels.map(cls)                                   # class names in the picked language
+            hue_order = [cls(c) for c in order]
+            hue_colors = {cls(c): v for c, v in colors.items()}
             if y_show == COUNT:
-                sns.histplot(data=raw, x=x_show, hue=labels, hue_order=order, palette=colors, bins=30,
+                sns.histplot(data=raw, x=x_show, hue=hue_labels, hue_order=hue_order, palette=hue_colors, bins=30,
                              element="step", fill=False, alpha=0.55, linewidth=1, kde=True,
                              line_kws={"linewidth": 2}, ax=ax)
-                ax.set_title(f"Distribution of {x_show} by {target}")
-                ax.set_ylabel("rows")
+                ax.set_title(tr(f"Distribution of {x_show} by {target}", f"Mgawanyo wa {x_show} kwa {target}"))
+                ax.set_ylabel(tr("rows", "safu"))
             else:
                 ax.grid(True, axis="both")
                 sample = raw.sample(min(5000, len(raw)), random_state=SEED)
-                sns.scatterplot(data=sample, x=x_show, y=y_show, hue=labels.loc[sample.index], hue_order=order,
-                                palette=colors, s=16, alpha=0.65, edgecolor="white", linewidth=0.4, ax=ax)
-                ax.set_title(f"{y_show} against {x_show}, by {target} (random sample of {len(sample):,} pumps)")
+                sns.scatterplot(data=sample, x=x_show, y=y_show, hue=hue_labels.loc[sample.index], hue_order=hue_order,
+                                palette=hue_colors, s=16, alpha=0.65, edgecolor="white", linewidth=0.4, ax=ax)
+                ax.set_title(tr(f"{y_show} against {x_show}, by {target} (random sample of {len(sample):,} pumps)",
+                                f"{y_show} dhidi ya {x_show}, kwa {target} (sampuli ya pampu {len(sample):,})"))
             legend = ax.get_legend()
             if legend:
                 legend.set_title(target)
@@ -348,15 +393,17 @@ with tab_eda:
         overall = is_positive.mean()
         fig, ax = plt.subplots(figsize=(8, 0.4 * len(by_category) + 1.2))
         ax.barh(by_category.index, by_category["share"], color=colors[str(positive)], height=0.6)
-        ax.axvline(overall, color=MUTED, linestyle="--", linewidth=1, label=f"all pumps: {overall:.0%}")
+        ax.axvline(overall, color=MUTED, linestyle="--", linewidth=1,
+                   label=tr(f"all pumps: {overall:.0%}", f"pampu zote: {overall:.0%}"))
         for i, (share, pumps) in enumerate(zip(by_category["share"], by_category["pumps"])):
-            ax.text(share + 0.01, i, f"{share:.0%} ({pumps:,} pumps)", va="center", fontsize=9, color=INK2)
+            ax.text(share + 0.01, i, f"{share:.0%} ({pumps:,} {tr('pumps', 'pampu')})", va="center", fontsize=9, color=INK2)
         ax.set_xlim(0, 1.15)
         ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
         ax.grid(True, axis="x")
         ax.grid(False, axis="y")
         ax.legend(loc="lower right")
-        ax.set_title(f"Share of pumps that need a crew ({positive}), by {cat_col}")
+        ax.set_title(tr(f"Share of pumps that need a crew ({positive}), by {cat_col}",
+                        f"Sehemu ya pampu zinazohitaji timu ({cls(positive)}), kwa {cat_col}"))
         show(fig, 0.75)
         st.caption("Each bar is the share of pumps in that category that need a crew; the dashed line is the "
                    "share across all pumps. quantity, water_quality and payment_type may only be known after "
@@ -706,6 +753,17 @@ def record_run(model, name, setting_text, threshold):
     return run_no
 
 
+# The team's recommended model (decision M5): random forest with the notebook's best settings, threshold 0.25.
+TEAM_MODEL, TEAM_THRESHOLD = "Random forest", 0.25
+TEAM_PARAMS = {p: (None if spec[1] == "None" else spec[1]) for p, spec in SPECS[TEAM_MODEL][2].items()}
+
+
+@st.cache_resource(max_entries=2)
+def team_model_for(signature, _X_train, _y_train):
+    """Train the team's model once per analysis (data, preparation, test share) and keep it for every visitor."""
+    return make_pipeline(TEAM_MODEL, TEAM_PARAMS).fit(_X_train, _y_train)
+
+
 with tab_model:
     st.subheader(tr("How well does each model work?", "Kila modeli inafanya kazi vizuri kiasi gani?"))
     choices_text = "; ".join(f"{step}: {done}" for step, done in log if step != "Target")
@@ -746,6 +804,16 @@ with tab_model:
     if st.session_state.get("signature") != signature:            # a new analysis: new id
         st.session_state.analysis_id = time.strftime("%Y%m%d-%H%M%S")
     st.session_state.signature = signature
+
+    # The answer should be ready when a manager opens the page: once per analysis, run the team's model
+    # (cached, so the next visitor does not wait) and add it as a normal run. Clear all runs keeps it cleared.
+    if st.session_state.get("auto_ran") != signature and not any(
+            r["run"] in st.session_state.get("run_proba", {}) for r in st.session_state.runs):
+        st.session_state.auto_ran = signature
+        with st.sidebar, st.spinner(tr("Preparing the risk scores (only the first time, about a minute)...",
+                                       "Inaandaa alama za hatari (mara ya kwanza tu, kama dakika moja)...")):
+            record_run(team_model_for(signature, X_train, y_train), TEAM_MODEL,
+                       str(TEAM_PARAMS), TEAM_THRESHOLD)
 
     name = st.selectbox("Model", list(SPECS))
     st.caption("For the team's four models (random forest, gradient boosting, decision tree, logistic "
@@ -971,7 +1039,15 @@ with tab_value:
 
         if not st.session_state.runs:
             st.info("Train at least one model in the Model Playground to compare it with the baselines.")
+        if tzs_rate > 0:                                  # optional: the same costs in Tanzanian shillings
+            table["expected cost (TZS)"] = table["expected cost ($)"] * tzs_rate
         st.dataframe(table, hide_index=True, column_config={
+            # Plain-language headers for the four cells; the data and downloads keep TP / FP / FN / TN.
+            "TP": st.column_config.NumberColumn(tr("TP: broken, crew sent", "TP: mbovu, timu imetumwa")),
+            "FP": st.column_config.NumberColumn(tr("FP: working, crew wasted", "FP: nzima, safari bure")),
+            "FN": st.column_config.NumberColumn(tr("FN: broken, missed", "FN: mbovu, imekosekana")),
+            "TN": st.column_config.NumberColumn(tr("TN: working, no visit", "TN: nzima, hakuna ziara")),
+            "expected cost (TZS)": st.column_config.NumberColumn(format="localized"),
             "expected cost ($)": st.column_config.NumberColumn(format="%.0f"),
             "cost per case ($)": st.column_config.NumberColumn(format="%.2f"),
             "recall (%)": st.column_config.NumberColumn(format="%.1f"),
@@ -979,25 +1055,33 @@ with tab_value:
             "saving vs inspect-every-pump ($)": st.column_config.NumberColumn(format="%.0f")})
         st.caption("Expected cost is the total over the testing data; cost per case divides it by the "
                    f"{len(y_test)} testing cases.")
+        KIND_LABEL = {"Lowest-cost run": tr("Lowest-cost run", "Jaribio la gharama ndogo zaidi"),
+                      "Model run": tr("Model run", "Jaribio la modeli"), "Baseline": tr("Baseline", "Msingi")}
         chart_df = table.assign(
-            label=[o.split(" (")[0] if o.startswith("Run") else o for o in table.option],
+            label=[(o.split(" (")[0] if o.startswith("Run") else o)
+                   .replace("Baseline: inspect every pump", tr("Baseline: inspect every pump", "Msingi: kagua kila pampu"))
+                   .replace("Baseline: send no crews", tr("Baseline: send no crews", "Msingi: usitume timu"))
+                   .replace("Run ", tr("Run ", "Jaribio ")) for o in table.option],
             kind=["Baseline" if o.startswith("Baseline") else "Model run" for o in table.option],
             amount=[money(v) for v in table["expected cost ($)"]],
             per_case=[money(v, 2) for v in table["cost per case ($)"]])
         best_i = chart_df.index[chart_df.kind == "Model run"][:1]
         chart_df.loc[best_i, "kind"] = "Lowest-cost run"
+        chart_df["kind"] = chart_df["kind"].map(KIND_LABEL)           # legend in the picked language
         order_y = chart_df.label.tolist()                              # lowest cost at the top
         base = alt.Chart(chart_df).encode(
             y=alt.Y("label:N", sort=order_y, title=None, axis=alt.Axis(labelLimit=260, labelColor=INK2, labelPadding=10)),
-            x=alt.X("expected cost ($):Q", title="expected cost on the testing data ($)",
+            x=alt.X("expected cost ($):Q",
+                    title=tr("expected cost on the testing data ($)", "gharama inayotarajiwa kwa data ya majaribio ($)"),
                     scale=alt.Scale(nice=True, padding=10),
                     axis=alt.Axis(format="$,.0f", tickCount=6, gridColor=GRID, labelColor=INK2,
                                   titleColor=INK2, labelPadding=6)),
-            tooltip=[alt.Tooltip("option:N", title="option"), alt.Tooltip("amount:N", title="expected cost"),
-                     alt.Tooltip("per_case:N", title="per case"), "TP:Q", "FP:Q", "FN:Q", "TN:Q"])
+            tooltip=[alt.Tooltip("option:N", title=tr("option", "chaguo")),
+                     alt.Tooltip("amount:N", title=tr("expected cost", "gharama inayotarajiwa")),
+                     alt.Tooltip("per_case:N", title=tr("per case", "kwa kila pampu")), "TP:Q", "FP:Q", "FN:Q", "TN:Q"])
         bars = base.mark_bar(height=22, cornerRadiusEnd=4).encode(color=alt.Color(
             "kind:N", title=None, legend=alt.Legend(orient="top"),
-            scale=alt.Scale(domain=["Lowest-cost run", "Model run", "Baseline"],
+            scale=alt.Scale(domain=[KIND_LABEL["Lowest-cost run"], KIND_LABEL["Model run"], KIND_LABEL["Baseline"]],
                             range=[TZ_GREEN_DARK, SERIES[0], OTHER])))
         pos = base.transform_filter("datum['expected cost ($)'] >= 0").mark_text(
             align="left", dx=6, color=INK2, fontSize=12).encode(text="amount:N")
@@ -1058,8 +1142,12 @@ with tab_value:
                        "process is probably better than random, so the extra pumps found are an upper bound (B7). "
                        "The notebook also runs this view on all 48,504 pumps with out-of-fold predictions.")
 
-            st.markdown("**Priority list: the testing pumps in visit order (highest risk first)**")
-            st.warning(f"**Two limits of this list. Read them before using it.**  \n"
+            st.warning(tr("**This is a demonstration on 2011–2013 data, not a list to send crews with yet.** "
+                          "Open *Limits of this list* below before using it.",
+                          "**Huu ni mfano kwa data ya 2011–2013, si orodha ya kutuma timu bado.** Fungua "
+                          "*Mipaka ya orodha hii* hapa chini kabla ya kuitumia."))
+            with st.expander(tr("Limits of this list", "Mipaka ya orodha hii")):
+                st.markdown(
                        f"1. **Only the {len(actual):,} testing pumps are ranked, not every pump.** The model learned "
                        "from the other pumps, so their risk scores would look better than they really are. The "
                        "list also leaves out the 18.3% of pumps the notebook dropped (placeholder coordinates or "
@@ -1079,13 +1167,50 @@ with tab_value:
                 priority.insert(0, "visit order", np.arange(1, len(priority) + 1))
                 priority["risk score (P needs crew)"] = np.round(run_proba[run_number][order_idx], 3)
                 priority[f"actually {positive}?"] = np.where(actual[order_idx] == 1, "yes", "no")
-                st.dataframe(priority, hide_index=True, height=400)
-                st.download_button("Download the priority list as CSV", priority.to_csv(index=False),
-                                   file_name="priority_list.csv", mime="text/csv")
 
-                # Planning is done per region, so summarise the top of the list by region.
-                if "region" in priority.columns:
-                    st.markdown(tr("**Crew visits by region**", "**Ziara za timu kwa mkoa**"))
+                # The crew planner: three steps for a manager. It filters the list; nothing is removed.
+                st.markdown(tr("### Plan your crew visits in 3 steps", "### Panga ziara za timu kwa hatua 3"))
+                p1, p2 = st.columns(2)
+                ALL_REGIONS = tr("All regions", "Mikoa yote")
+                region_options = [ALL_REGIONS] + (sorted(priority["region"].astype(str).unique())
+                                                  if "region" in priority.columns else [])
+                plan_region = p1.selectbox(tr("Step 1. Choose your region", "Hatua 1. Chagua mkoa wako"),
+                                           region_options, key="plan_region")
+                plan = priority if plan_region == ALL_REGIONS else priority[priority["region"].astype(str) == plan_region]
+                plan_n = p2.number_input(
+                    tr("Step 2. How many pumps can your crews visit?", "Hatua 2. Timu zako zinaweza kutembelea pampu ngapi?"),
+                    min_value=1, max_value=max(len(plan), 1), value=max(1, min(len(plan), int(0.4 * len(plan)))),
+                    step=10, key=f"plan_n_{plan_region}")
+                plan_top = plan.head(int(plan_n)).rename(columns={
+                    "visit order": tr("Visit order (all regions)", "Mpangilio wa ziara (mikoa yote)"),
+                    "id": tr("Pump id", "Namba ya pampu"), "region": tr("Region", "Mkoa"),
+                    "lga": tr("District (LGA)", "Wilaya (LGA)"),
+                    "risk score (P needs crew)": tr("Chance it needs a crew", "Uwezekano wa kuhitaji timu"),
+                    f"actually {positive}?": tr("Check: really needed a crew?", "Hakiki: kweli ilihitaji timu?")})
+                found_plan = int((plan.head(int(plan_n))[f"actually {positive}?"] == "yes").sum())
+                total_plan = max(int((plan[f"actually {positive}?"] == "yes").sum()), 1)
+                m1, m2 = st.columns(2)
+                m1.metric(tr("Pumps to visit", "Pampu za kutembelea"), f"{int(plan_n):,} / {len(plan):,}")
+                m2.metric(tr("Broken pumps this finds", "Pampu mbovu zinazogunduliwa"),
+                          f"{found_plan:,} ({found_plan / total_plan:.0%})",
+                          help=tr("Share of all broken testing pumps in this region that the visit list reaches.",
+                                  "Sehemu ya pampu mbovu zote za majaribio katika mkoa huu zinazofikiwa."))
+                st.dataframe(plan_top, hide_index=True, height=min(400, fit(len(plan_top))),
+                             column_config={tr("Chance it needs a crew", "Uwezekano wa kuhitaji timu"):
+                                            st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1)})
+                st.download_button(tr("Step 3. Download this visit list (CSV)", "Hatua 3. Pakua orodha hii ya ziara (CSV)"),
+                                   plan_top.to_csv(index=False), type="primary",
+                                   file_name=f"visit_list_{plan_region.replace(' ', '_')}.csv", mime="text/csv")
+
+                with st.expander(tr("Full priority list (all testing pumps, original column names)",
+                                    "Orodha kamili ya vipaumbele (pampu zote za majaribio)")):
+                    st.dataframe(priority, hide_index=True, height=400)
+                    st.download_button("Download the priority list as CSV", priority.to_csv(index=False),
+                                       file_name="priority_list.csv", mime="text/csv")
+
+            # Planning is done per region, so summarise the top of the list by region.
+            if len(X) == len(raw) and "region" in priority.columns:
+                with st.expander(tr("Crew visits by region", "Ziara za timu kwa mkoa")):
                     region_share = st.select_slider(
                         tr("Budget (share of the testing pumps visited)",
                            "Bajeti (sehemu ya pampu za majaribio zinazotembelewa)"),
@@ -1107,10 +1232,196 @@ with tab_value:
                     st.download_button(tr("Download the visits by region as CSV", "Pakua ziara kwa mkoa (CSV)"),
                                        by_region.to_csv(), file_name="visits_by_region.csv", mime="text/csv")
 
+
+# ---------------------------------------------------------------- Management insights
+# Plain patterns in the 2011-2013 records that managers can act on. They describe the data; they are not
+# model results and not proof of cause. installer and funder come from the raw file by pump id: they are
+# not used by the model (decision D13), only described here.
+RAW_FILE = os.path.join(HERE, "..", "data", "raw", "WaterPumps.csv")
+MIN_PUMPS = 300                       # groups with fewer pumps are hidden: their shares are not reliable
+NOT_A_GROUP = {"other", "unknown", "nan", "none", "0", "-"}
+PAY_SW = {"never pay": "hawalipi kamwe", "annually": "kila mwaka", "per bucket": "kwa ndoo",
+          "monthly": "kila mwezi", "on failure": "pampu ikiharibika", "other": "nyingine", "unknown": "haijulikani"}
+
+
+@st.cache_data
+def read_installers(path):
+    """installer and funder by pump id, with names in capitals so spelling differences in case merge."""
+    if not os.path.exists(path):
+        return None
+    out = pd.read_csv(path, usecols=lambda c: c in ("id", "installer", "funder"))
+    for c in ("installer", "funder"):
+        if c in out.columns:
+            out[c] = out[c].astype(str).str.strip().str.upper()
+    return out
+
+
+def rate_by(groups, needs, minimum=MIN_PUMPS):
+    """Share of pumps that need a crew per group, for groups with at least `minimum` pumps, lowest first."""
+    g = needs.groupby(groups, observed=True).agg(share="mean", pumps="size")
+    g.index = g.index.astype(str)
+    return g[g["pumps"] >= minimum].sort_values("share")
+
+
+def plot_rates(rates, overall, title):
+    """Horizontal bars: share that needs a crew per group, with the all-pumps share as a dashed line."""
+    fig, ax = plt.subplots(figsize=(8, 0.36 * len(rates) + 1.3))
+    ax.barh(rates.index, rates["share"], color=SERIES[0], height=0.6)
+    ax.axvline(overall, color=MUTED, linestyle="--", linewidth=1,
+               label=tr(f"all pumps: {overall:.0%}", f"pampu zote: {overall:.0%}"))
+    for i, (share, n) in enumerate(zip(rates["share"], rates["pumps"])):
+        ax.text(share + 0.01, i, f"{share:.0%} ({n:,} {tr('pumps', 'pampu')})", va="center", fontsize=8, color=INK2)
+    ax.set_xlim(0, 1.15)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
+    ax.grid(True, axis="x")
+    ax.grid(False, axis="y")
+    ax.legend(loc="lower right")
+    ax.set_title(title)
+    show(fig, 0.7)
+
+
+with tab_insights:
+    st.subheader(tr("Management insights: which pumps break most, and what to do about it",
+                    "Maarifa ya usimamizi: pampu zipi zinaharibika zaidi, na nini cha kufanya"))
+    ins = raw.copy()
+    if upload is None:                                        # installer and funder exist only for the team's file
+        makers = read_installers(RAW_FILE)
+        if makers is not None and "id" in ins.columns:
+            ins = ins.merge(makers, on="id", how="left")
+    needs_all = (ins[target].astype(str) == str(positive)).astype(int)
+    overall_all = needs_all.mean()
+    yrs, ppl = tr("years", "miaka"), tr("people", "watu")
+
+    # Each factor: (title, grouping of the pumps, what a manager can do). Built only when the column exists.
+    FACTORS = {}
+    if "pump_age" in ins.columns:
+        FACTORS["age"] = (tr("Pump age", "Umri wa pampu"), pd.cut(
+            ins["pump_age"], [-1, 5, 10, 20, 30, 200],
+            labels=[f"0–5 {yrs}", f"6–10 {yrs}", f"11–20 {yrs}", f"21–30 {yrs}", tr("over 30 years", "zaidi ya miaka 30")]),
+            tr("Budget for rehabilitation or replacement of pumps older than 20 years, and service them "
+               "before they fail.",
+               "Tenga bajeti ya ukarabati au kubadilisha pampu zenye umri zaidi ya miaka 20, na zihudumiwe "
+               "kabla hazijaharibika."))
+    if "payment_type" in ins.columns:
+        FACTORS["payment"] = (tr("How communities pay for water", "Jinsi jamii zinavyolipia maji"),
+            ins["payment_type"].astype(str).map(lambda v: PAY_SW.get(v, v) if LANG == "sw" else v),
+            tr("Support water-fee or savings schemes run by water committees, so there is money for repairs "
+               "when a pump fails.",
+               "Saidia mifumo ya ada ya maji au akiba inayoendeshwa na kamati za maji, ili kuwe na fedha za "
+               "matengenezo pampu ikiharibika."))
+    if "extraction_type_group" in ins.columns:
+        FACTORS["type"] = (tr("Pump type", "Aina ya pampu"), ins["extraction_type_group"].astype(str),
+            tr("When buying new pumps, prefer the types that break least here, and keep spare parts in stock "
+               "for the types that break most.",
+               "Mnaponunua pampu mpya, chagueni aina zinazoharibika kidogo hapa, na wekeni vipuri vya aina "
+               "zinazoharibika zaidi."))
+    if "installer" in ins.columns:
+        top_installers = ins["installer"].value_counts().drop(labels=list(NOT_A_GROUP), errors="ignore").head(12).index
+        FACTORS["installer"] = (tr("Who installed the pump (12 largest installers)", "Aliyejenga pampu (wajenzi 12 wakubwa)"),
+            ins["installer"].where(ins["installer"].isin(top_installers)),
+            tr("Review contracts and installation quality of installers with high shares. Names are typed "
+               "inconsistently in the data, so treat this as a reason to look closer, not a verdict.",
+               "Kagueni mikataba na ubora wa ujenzi wa wajenzi wenye viwango vya juu. Majina yameandikwa kwa "
+               "njia tofauti kwenye data, kwa hivyo hii ni sababu ya kuchunguza zaidi, si hukumu."))
+    if "gps_height" in ins.columns:
+        FACTORS["altitude"] = (tr("Altitude (mountain or lowland)", "Mwinuko (milimani au tambarare)"), pd.cut(
+            ins["gps_height"], [-100, 500, 1000, 1500, 4000],
+            labels=[tr("below 500 m (lowland)", "chini ya m 500 (tambarare)"), "500–1,000 m", "1,000–1,500 m",
+                    tr("above 1,500 m (highland)", "zaidi ya m 1,500 (nyanda za juu)")]),
+            tr("Plan crew rounds by the high-share areas in the data and on the map below, not by the "
+               "assumption that mountain pumps fail first.",
+               "Pangeni ziara za timu kwa maeneo yenye viwango vya juu kwenye data na ramani hapa chini, si kwa "
+               "dhana kwamba pampu za milimani huharibika kwanza."))
+    if "population" in ins.columns:
+        FACTORS["population"] = (tr("People served by the pump", "Watu wanaohudumiwa na pampu"), pd.cut(
+            ins["population"], [0, 50, 150, 300, 1000, 1e7],
+            labels=[f"1–50 {ppl}", f"51–150 {ppl}", f"151–300 {ppl}", f"301–1,000 {ppl}",
+                    tr("over 1,000 people", "zaidi ya watu 1,000")]),
+            tr("Check busy pumps more often, but use pump age and payment as the stronger warning signs.",
+               "Kagueni pampu zenye watumiaji wengi mara kwa mara, lakini tumieni umri wa pampu na malipo kama "
+               "ishara kuu za tahadhari."))
+    EXTRA = {"management": tr("Who manages the pump", "Anayesimamia pampu"),
+             "source": tr("Water source", "Chanzo cha maji"), "basin": tr("River basin", "Bonde la mto"),
+             "waterpoint_type": tr("Water point type", "Aina ya kituo cha maji"), "region": tr("Region", "Mkoa"),
+             "funder": tr("Who paid for the pump (12 largest funders)", "Aliyefadhili pampu (wafadhili 12 wakubwa)")}
+
+    # Takeaway cards: the highest and the lowest group of each factor, in one sentence each.
+    st.markdown(tr("**Key takeaways** (share of pumps that need a repair crew)",
+                   "**Mambo makuu** (sehemu ya pampu zinazohitaji timu ya matengenezo)"))
+    TAKEAWAYS = []
+    cards = st.columns(2)
+    for i, (key, (title, groups, action)) in enumerate(FACTORS.items()):
+        rates = rate_by(groups, needs_all)
+        rates = rates[~rates.index.str.lower().isin(NOT_A_GROUP | {"nyingine", "haijulikani"})]
+        if len(rates) < 2:
+            continue
+        lo, hi = rates.index[0], rates.index[-1]
+        lo_s, hi_s = rates["share"].iloc[0], rates["share"].iloc[-1]
+        sentence = tr(f"**{hi}**: {hi_s:.0%} need a crew, against **{lo}**: {lo_s:.0%}.",
+                      f"**{hi}**: {hi_s:.0%} zinahitaji timu, dhidi ya **{lo}**: {lo_s:.0%}.")
+        TAKEAWAYS.append((title, sentence, action))
+        with cards[i % 2].container(border=True):
+            st.markdown(f"**{title}**")
+            st.markdown(sentence)
+            st.caption(tr("What to do: ", "Cha kufanya: ") + action)
+
+    # Explore one factor at a time, so the page stays short.
+    st.markdown(tr("**Look closer at one factor**", "**Angalia kipengele kimoja kwa undani**"))
+    MAP = tr("Map: where are the hotspots?", "Ramani: maeneo hatari yako wapi?")
+    options = [MAP] if {"longitude", "latitude"} <= set(ins.columns) else []
+    options += [FACTORS[k][0] for k in FACTORS] + [v for k, v in EXTRA.items() if k in ins.columns]
+    pick = st.selectbox(tr("Factor", "Kipengele"), options, key="insight_pick")
+    if pick == MAP:
+        geo = ins[["longitude", "latitude"]].assign(need=needs_all).dropna()
+        fig, ax = plt.subplots(figsize=(7.5, 6.5))
+        shade = matplotlib.colors.LinearSegmentedColormap.from_list("tz_blue", ["#e8f3fb", TZ_BLUE_DARK, "#06294a"])
+        hb = ax.hexbin(geo["longitude"], geo["latitude"], C=geo["need"], reduce_C_function=np.mean,
+                       gridsize=38, mincnt=15, cmap=shade, vmin=0, vmax=1, linewidths=0.2, edgecolors="white")
+        bar = fig.colorbar(hb, ax=ax, shrink=0.7, format=matplotlib.ticker.PercentFormatter(1.0))
+        bar.set_label(tr("share that needs a crew", "sehemu inayohitaji timu"), color=INK2)
+        if "region" in ins.columns:                           # region names at the middle of their pumps
+            for name, spot in ins.groupby("region")[["longitude", "latitude"]].median().iterrows():
+                ax.text(spot["longitude"], spot["latitude"], name, fontsize=7, color=INK, ha="center",
+                        bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.7})
+        ax.set_aspect("equal")
+        ax.grid(False)
+        ax.set_xlabel(tr("longitude", "longitudo"))
+        ax.set_ylabel(tr("latitude", "latitudo"))
+        ax.set_title(tr("Share of pumps that need a crew, by area (darker = more broken pumps)",
+                        "Sehemu ya pampu zinazohitaji timu, kwa eneo (rangi nzito = pampu mbovu zaidi)"))
+        show(fig, 0.6)
+        st.caption(tr("Each hexagon groups at least 15 pumps. Empty areas have no or too few pumps in the data.",
+                      "Kila pembe-sita ina angalau pampu 15. Maeneo meupe hayana pampu za kutosha kwenye data."))
+    else:
+        key = next((k for k in FACTORS if FACTORS[k][0] == pick), None)
+        if key:
+            groups = FACTORS[key][1]
+        else:
+            col = next(k for k, v in EXTRA.items() if v == pick)
+            groups = ins[col].astype(str)
+            if col == "funder":
+                top_funders = ins["funder"].value_counts().drop(labels=list(NOT_A_GROUP), errors="ignore").head(12).index
+                groups = ins["funder"].where(ins["funder"].isin(top_funders))
+        rates = rate_by(groups, needs_all, minimum=MIN_PUMPS if pick != EXTRA.get("region") else 1)
+        if rates.empty:
+            st.info(tr("No group has enough pumps to show.", "Hakuna kundi lenye pampu za kutosha kuonyesha."))
+        else:
+            plot_rates(rates, overall_all, tr(f"Share of pumps that need a crew, by {pick.lower()}",
+                                              f"Sehemu ya pampu zinazohitaji timu, kwa {pick.lower()}"))
+            if key:
+                st.caption(tr("What to do: ", "Cha kufanya: ") + FACTORS[key][2])
+    st.caption(tr(f"Based on {len(ins):,} pumps recorded in 2011–2013. Groups with fewer than {MIN_PUMPS} pumps "
+                  "are hidden. These are patterns, not proof of cause: for example, old pumps are also more often "
+                  "in villages that never pay. Altitude, age and population are missing for about a third of "
+                  "the pumps.",
+                  f"Kulingana na pampu {len(ins):,} zilizorekodiwa 2011–2013. Makundi yenye pampu chini ya "
+                  f"{MIN_PUMPS} yamefichwa. Haya ni mwelekeo, si uthibitisho wa chanzo: kwa mfano, pampu za zamani "
+                  "pia mara nyingi ziko katika vijiji visivyolipa. Mwinuko, umri na idadi ya watu havijulikani kwa "
+                  "karibu theluthi moja ya pampu."))
+
 # ---------------------------------------------------------------- 0. Overview (shown as the first tab)
 # This block runs last because it uses the prepared data and the runs from the other tabs,
 # but st.tabs above shows it first. The key findings are the team's results from README.md.
-TEAM_MODEL, TEAM_THRESHOLD = "Random forest", 0.25
 
 with tab_overview:
     st.subheader(tr("Overview: where should repair crews go first?",
@@ -1156,13 +1467,12 @@ with tab_overview:
     st.markdown(tr("**Check it yourself on this data**", "**Hakiki mwenyewe kwa data hii**"))
     run_proba = st.session_state.get("run_proba", {})
     proba_runs = [r for r in st.session_state.runs if r["run"] in run_proba]
-    if st.button(tr("Run the team's recommended model", "Endesha modeli inayopendekezwa na timu"),
-                 type="primary", key="quick_run"):
-        team_params = {p: (None if spec[1] == "None" else spec[1]) for p, spec in SPECS[TEAM_MODEL][2].items()}
+    if not proba_runs and st.button(tr("Run the team's recommended model", "Endesha modeli inayopendekezwa na timu"),
+                                    type="primary", key="quick_run"):
         with st.spinner(tr("Training the random forest (this can take a minute)...",
                            "Inafunza modeli (inaweza kuchukua dakika moja)...")):
-            team_model = make_pipeline(TEAM_MODEL, team_params).fit(X_train, y_train)
-            record_run(team_model, TEAM_MODEL, str(team_params), TEAM_THRESHOLD)
+            record_run(team_model_for(st.session_state.signature, X_train, y_train), TEAM_MODEL,
+                       str(TEAM_PARAMS), TEAM_THRESHOLD)
         st.rerun()
     if not proba_runs:
         st.caption(tr("This trains the team's random forest on the prepared data and adds it as a run. The "
@@ -1245,3 +1555,28 @@ with tab_overview:
             "- **Kizingiti**: alama ya hatari ambayo juu yake timu inatumwa (chaguo la timu: 25%).\n"
             "- **Kiwango cha bajeti**: sehemu ya pampu ambazo timu zinaweza kutembelea.\n"
             "- **Pampu za majaribio**: pampu ambazo modeli haikujifunza kutoka kwazo, zinazotumika kuikagua."))
+
+    # A one-page summary to take into a meeting: the recommendation, the key numbers and the takeaways.
+    summary = [f"# {TITLE}", "", NOTE, "",
+               "## " + tr("Recommendation", "Pendekezo"),
+               tr("Send repair crews to the highest-risk water points first. Where the budget allows, visit every "
+                  "pump with a risk score of 25% or higher.",
+                  "Peleka timu za matengenezo kwanza kwenye vituo vya maji vyenye hatari kubwa zaidi. Bajeti "
+                  "ikiruhusu, tembelea kila pampu yenye alama ya hatari ya 25% au zaidi."), "",
+               "## " + tr("Key numbers", "Takwimu kuu"),
+               tr("- About 45% of recorded water points need a repair crew.",
+                  "- Karibu 45% ya vituo vya maji vilivyorekodiwa vinahitaji timu ya matengenezo."),
+               tr("- Visiting every pump with risk 25% or more finds 94.75% of broken pumps, with 53% fewer wasted "
+                  "visits than inspecting every pump.",
+                  "- Kutembelea kila pampu yenye hatari ya 25% au zaidi kunagundua 94.75% ya pampu mbovu, na ziara "
+                  "53% chache zisizo na faida kuliko kukagua kila pampu."),
+               tr("- With a budget for 40% of pumps, the risk ranking finds 75% of broken pumps (random choice: 40%).",
+                  "- Kwa bajeti ya 40% ya pampu, mpangilio wa hatari unagundua 75% ya pampu mbovu (bahati nasibu: 40%)."),
+               "", "## " + tr("Management takeaways", "Mambo makuu ya usimamizi")]
+    for title, sentence, action in TAKEAWAYS:
+        summary += [f"- **{title}**: {sentence} {tr('What to do', 'Cha kufanya')}: {action}"]
+    summary += ["", tr("Patterns in 2011–2013 records, not proof of cause. Source: COMM 4259 Team 5 dashboard.",
+                       "Mwelekeo katika rekodi za 2011–2013, si uthibitisho wa chanzo. Chanzo: dashibodi ya Timu 5.")]
+    st.download_button(tr("Download a one-page summary for meetings", "Pakua muhtasari wa ukurasa mmoja kwa mikutano"),
+                       "\n".join(summary), file_name=tr("water_pumps_summary.md", "muhtasari_pampu_za_maji.md"),
+                       mime="text/markdown", type="primary", key="summary_download")
