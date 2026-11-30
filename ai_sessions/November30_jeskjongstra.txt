@@ -190,7 +190,7 @@ To get a link, run these in this prompt:
 ! streamlit run dashboard/app.py
 ```
 
-Streamlit will then print the link, normally **htt<local path> It opens in your browser and only works on your own computer. This will also be the first real test of the changes.
+Streamlit will then print the link, normally **http://localhost:8501**. It opens in your browser and only works on your own computer. This will also be the first real test of the changes.
 
 If you want a link teammates can open, the team would have to deploy the app on Streamlit Community Cloud from GitHub. That needs your branch pushed first; I can push it when you want.
 
@@ -223,7 +223,7 @@ I can fix that. With your OK, I'll:
 2. **Install the team's packages**: `pip install -r requirements.txt` (Streamlit, scikit-learn, pandas and so on). This takes a few minutes.
 3. **Start the dashboard** in the background: `streamlit run dashboard/app.py`.
 
-You'd then get a working link, normally **htt<local path> that opens the real dashboard in your browser. It also lets me test the changes I made, which I haven't been able to do yet.
+You'd then get a working link, normally **http://localhost:8501**, that opens the real dashboard in your browser. It also lets me test the changes I made, which I haven't been able to do yet.
 
 This installs software on your computer, so I'm asking first. Shall I go ahead? A window from Windows may ask you to approve the Python install.
 
@@ -251,7 +251,7 @@ All checks pass. Now the server output:
 <<< Claude Code
 The dashboard is running. Open this in your browser:
 
-**htt<local path>
+**http://localhost:8501**
 
 You already had Python: Anaconda is installed at `<local path>` (Python 3.14). It just isn't on the PATH, so the plain `python` command couldn't find it. I didn't install anything.
 
@@ -263,7 +263,7 @@ You already had Python: Anaconda is installed at `<local path>` (Python 3.14). I
 
 **Things to know:**
 - **Package versions are slightly different from the team's.** Your Anaconda has pandas 3.0.3 and scikit-learn 1.9.0; `requirements.txt` pins 3.0.5 and 1.9.1. It runs fine, but numbers can differ slightly from teammates'. I didn't change your Anaconda packages.
-- **Other people on your network may be able to open it.** Streamlit also printed a network address (`htt<local path>`), so anyone on the same Wi-Fi could reach it while it runs. Only the localhost link is meant for you.
+- **Other people on your network may be able to open it.** Streamlit also printed a network address (`http://<network address>:8501`), so anyone on the same Wi-Fi could reach it while it runs. Only the localhost link is meant for you.
 - **The server stays on in the background** until you ask me to stop it or close this session.
 - **Next time you can start it yourself** with:
   ```
@@ -288,7 +288,7 @@ All seven packages now match `requirements.txt` exactly. Next I'll switch the ru
 [tool: Bash] Add memory index entry
 
 <<< Claude Code
-Your setup now matches your team's exactly, and the dashboard is running again at **htt<local path>
+Your setup now matches your team's exactly, and the dashboard is running again at **http://localhost:8501**.
 
 **Your teammates won't have issues.** They only get what you commit, which is `dashboard/app.py`; `requirements.txt` is unchanged. When they run `pip install -r requirements.txt`, they get the team's pinned versions, whatever is on your computer.
 
@@ -309,7 +309,7 @@ To start it yourself later:
 I've saved this setup to memory, so I'll use this environment automatically in future sessions.
 
 <<< Claude Code
-The dashboard has stopped, so **htt<local path> won't load right now. Claude Code shut it down because your computer was running critically low on memory while the session was idle. It wasn't a problem with the dashboard; the tests had already passed.
+The dashboard has stopped, so **http://localhost:8501** won't load right now. Claude Code shut it down because your computer was running critically low on memory while the session was idle. It wasn't a problem with the dashboard; the tests had already passed.
 
 I haven't restarted it, in case memory is still short. When you want it back, either:
 
@@ -341,7 +341,7 @@ The screenshot was taken before the page finished loading: the first load reads 
 [tool: Read] <local path>
 
 <<< Claude Code
-The dashboard is running at **htt<local path> and I opened it in your default browser, so a tab should already be showing it. If you don't see it, paste the link into your browser.
+The dashboard is running at **http://localhost:8501**, and I opened it in your default browser, so a tab should already be showing it. If you don't see it, paste the link into your browser.
 
 I couldn't get a screenshot of it for you. I tried Edge's built-in screenshot mode twice, and both times it captured a blank page. Streamlit draws the page in the browser after the first load, and Edge's screenshot mode doesn't wait for that. I stopped there because your computer was short on memory earlier.
 
@@ -463,7 +463,7 @@ Before committing, I'll answer your question by checking exactly which lines lef
 [tool: Bash] Commit the dashboard changes
 
 <<< Claude Code
-I've committed the update to your branch as `48c5bb3`, and it passed a full test in both languages. Refresh **htt<local path> in your browser to see it; if the page doesn't load, the server may have stopped again, so just ask me to restart it. **It's still not in main**: that needs me to push your branch and open a pull request, and a teammate to merge it.
+I've committed the update to your branch as `48c5bb3`, and it passed a full test in both languages. Refresh **http://localhost:8501** in your browser to see it; if the page doesn't load, the server may have stopped again, so just ask me to restart it. **It's still not in main**: that needs me to push your branch and open a pull request, and a teammate to merge it.
 
 ## Management takeaways (from your own data)
 
@@ -579,7 +579,7 @@ I rebuilt the charts managers see so they react when you hover, follow light or 
 
 **What I left alone:** the team's original charts in the Expert-only tabs (data exploration, cost comparison) are unchanged apart from the translations. The cost chart was already interactive. Tell me if you want those updated too.
 
-To see the result, refresh **htt<local path> If the page doesn't load, ask me to restart the dashboard.
+To see the result, refresh **http://localhost:8501**. If the page doesn't load, ask me to restart the dashboard.
 
 Still open:
 1. **The video:** a re-recording script, or a "presentation mode" in the dashboard?
@@ -603,7 +603,7 @@ It's up: the page and the health check both answer. My first check was just too 
 [tool: PowerShell] Open the dashboard in the default browser
 
 <<< Claude Code
-I restarted the dashboard and opened it in your browser at **htt<local path> It's running in the team's environment (the exact versions in `requirements.txt`) and only accepts connections from your own computer.
+I restarted the dashboard and opened it in your browser at **http://localhost:8501**. It's running in the team's environment (the exact versions in `requirements.txt`) and only accepts connections from your own computer.
 
 The first time the page opens it takes about a minute, while the team's model prepares the risk scores; after that it's quick. You'll start in Simple view with three tabs: Overview, Which pumps to visit, and Management insights. Switch to Expert view in the sidebar to see all the tabs.
 
@@ -641,7 +641,7 @@ It's running and open in your browser. I'll commit the fix, as before (`git add 
 [tool: Bash] Commit the view fix
 
 <<< Claude Code
-I've fixed the manager/analyst switch and restarted the dashboard; it's open in your browser at **htt<local path> I couldn't see your screen, so this fixes the two most likely causes.
+I've fixed the manager/analyst switch and restarted the dashboard; it's open in your browser at **http://localhost:8501**. I couldn't see your screen, so this fixes the two most likely causes.
 
 **What was going wrong:**
 1. **The manager view only hid the analyst tabs with a styling trick**, which doesn't work reliably in this Streamlit version. You could end up with all 7 tabs, or analyst content appearing under the manager tabs.
@@ -728,7 +728,7 @@ Main has no new changes, so there's nothing to merge in. Before pushing, I'll ch
 [tool: Bash] Push the branch and open a pull request into main
 
 <<< Claude Code
-I pushed your branch and opened a pull request into main: **http<local path>
+I pushed your branch and opened a pull request into main: **https://github.com/yxf9tv/comm4259-project-team5/pull/11**
 
 **It isn't in main yet.** Your CLAUDE.md says I may never merge a pull request myself. To get it into main, you or a teammate opens the link above, checks it, and clicks **"Merge pull request"** on GitHub.
 
@@ -740,7 +740,7 @@ I pushed your branch and opened a pull request into main: **http<local path>
 
 **Before this,** I synced with main as your CLAUDE.md requires. Main had no new changes, so there were no conflicts.
 
-**After someone merges the pull request,** your CLAUDE.md says to sync your branch with main again; tell me when it's merged and I'll do that. The dashboard on your computer is still running; refresh **htt<local path> to see this last change.
+**After someone merges the pull request,** your CLAUDE.md says to sync your branch with main again; tell me when it's merged and I'll do that. The dashboard on your computer is still running; refresh **http://localhost:8501** to see this last change.
 
 >>> jeskjongstra (2026-11-30T21:56 UTC)
 can you not put in main?
@@ -754,7 +754,7 @@ If you're asking whether I can put it in main myself: no, not with your current 
 These are your own (or your team's) rules for this project, probably so a teammate reviews changes before they reach main, so I follow them.
 
 **It's one click for you:**
-1. Open **http<local path>
+1. Open **https://github.com/yxf9tv/comm4259-project-team5/pull/11**
 2. Click **"Merge pull request"**, then **"Confirm merge"**.
 
 Or run it yourself from this prompt:
@@ -806,7 +806,7 @@ This session is now in `AI_USE_LOG.md`, and that update has been added to pull r
 - **One updated open item:** an export of this conversation for `ai_sessions/` is still needed.
 
 **Current state:**
-- **Pull request #11** (http<local path>) contains the dashboard changes and the log update, and is waiting for your colleague to merge it.
+- **Pull request #11** (https://github.com/yxf9tv/comm4259-project-team5/pull/11) contains the dashboard changes and the log update, and is waiting for your colleague to merge it.
 - **The dashboard server is stopped.** To start it again yourself:
   ```
   & "<local path>" -m streamlit run dashboard/app.py
