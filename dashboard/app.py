@@ -814,7 +814,8 @@ with tab_model:
 
     # The answer should be ready when a manager opens the page: once per analysis, run the team's model
     # (cached, so the next visitor does not wait) and add it as a normal run. Clear all runs keeps it cleared.
-    if st.session_state.get("auto_ran") != signature and not any(
+    # Manager view only: in the analyst view the runs table starts empty, as in the original dashboard.
+    if not EXPERT and st.session_state.get("auto_ran") != signature and not any(
             r["run"] in st.session_state.get("run_proba", {}) for r in st.session_state.runs):
         st.session_state.auto_ran = signature
         loading.info(tr("⏳ Preparing the risk scores for every pump. The first time after a restart this takes "
