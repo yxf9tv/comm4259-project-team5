@@ -121,6 +121,24 @@ to merge. Claude does not merge pull requests (CLAUDE.md).
 [21] 12/3 04:00 PROMPT: "add today to the log row and export this chat to `ai_sessions/`"
 CLAUDE: Wrote this file and added a 12/03 row to AI_USE_LOG.md.
 
+[22] 12/3 04:09
+PROMPT: "re-choose the threshold with cross-validation kun je dit niet nu al doen en hoe doen we dan nu de ai use log"
+CLAUDE: Ran the threshold sweep on out-of-fold predictions of the training set only, in a throwaway copy: lowest CV
+cost at 0.25 (0.20 almost the same). Test set at 0.25, reported once: recall 94.7%, 52.9% fewer wasted trips, 9.0%
+below the baseline. Said the choice is a team decision and explained how to log it.
+
+[23] 12/3 04:14 PROMPT: "stel een kort bericht op voor mijn team zodat ze dit kunnen meedenken"
+CLAUDE: Drafted a short English message asking the team to agree on keeping 0.25 and to re-run the new cell.
+
+[24] 12/3 04:18 PROMPT: "oke akkoord dus nu Ai log geven zodat die in github kan"
+CLAUDE: Added the CV check to the notebook, notes under C8 in the decision documents and a line on slide A8, and
+started a smoke test.
+
+[25] 12/3 04:31 PROMPT: "je hoeft dan toch niks aan te passen want het blijft hetzelfde, draai terug naar hoe het was.
+en geef alleen de ai use log"
+CLAUDE: Stopped the smoke test, restored the notebook, reports/EVALUATION_DECISIONS.md, DECISIONS_AND_ASSUMPTIONS.md
+and slide A8 to how they were, and committed only AI_USE_LOG.md and this file.
+
 ======================================================================
 WHAT THE AI GOT WRONG OR ADDED, AND WHAT CHANGED
 ======================================================================
@@ -137,6 +155,6 @@ STILL TO CHECK (TEAM)
 ======================================================================
 - The slides against the running dashboard after rehearsal (the dashboard retrains, so its numbers differ slightly
   from the notebook: USD 588,919 vs 587,677).
-- Re-choose the threshold on cross-validation predictions (open item C8), then update the numbers.
+- The cross-validation check (threshold stays 0.25) was run by Claude only; it is not in the notebook.
 - The Kiswahili wording, by a native speaker.
 - Remove the timestamps from the slides before the final recording and export.
