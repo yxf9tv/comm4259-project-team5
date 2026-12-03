@@ -1,0 +1,160 @@
+AI session record: jeskjongstra (@jeskjongstra), 2 and 3 December 2026
+Tool: Claude (claude.ai, Claude Opus 5.5), working on the team's Slides deck (claude.ai artifact) and on this repository
+Claude session: https://claude.ai/code/session_01PgUPc7dz79so8pa95qypEH
+
+What this file is: a record written by Claude at Jesk's request, because a claude.ai conversation cannot be exported
+from inside the session. Jesk's prompts are copied word for word, in order (attached files are named). Claude's
+replies are summarised, not copied. The full conversation is at the session link above.
+
+======================================================================
+PROMPTS AND WHAT CLAUDE DID
+======================================================================
+
+[1] 12/2 21:15
+PROMPT: "can you put in my slide jesk ( how to work with the dashboard) that we had the managers of the dashboard in
+mind and that is why we offered swahilli so the managers could all work in it since a lot do not speak english
+[pasted AI Overview with estimates of 5% to 22% English speakers; 2022 census 7.66 million / 21.67% of people 15+
+literate in English; Quora 10-15%] put small soruce in de appendix"
+CLAUDE: Added a short Kiswahili note to the dashboard slide and its speaker notes, plus an appendix slide with the
+source. Used the official NBS Tanzania 2022 Census Education and Literacy Monograph (Table 2.8: 21.7% of people 15+
+literate in English, 60.9% literate in Kiswahili only) instead of Wikipedia or Quora.
+
+[2] 12/2 21:38
+PROMPT: "heb je nu toegang tot de github repo en het dashboard kun je die info zien en het format en de voorbeeld
+slides?"
+[3] 12/2 21:40
+PROMPT: "die heeft iemand anders al aangesloten toch van groep 5?"
+CLAUDE: Attached and cloned yxf9tv/comm4259-project-team5. Read dashboard/app.py and found that only titles, tab
+names, the overview and key labels are translated (technical text stays in English). Corrected the slide, which
+first said "every tab also runs in Kiswahili". Reported that the presentation format and example slides were not in
+the repo.
+
+[4] 12/2 21:46
+PROMPT: "dashboard kun je die info zien en het format en de voorbeeld slides? van uva virginia van jingjing lee heb
+je die in de context gekregen?"
+[5] 12/2 21:49
+PROMPT: "die zouden in het md moeten staan"
+CLAUDE: Searched both repos (all branches of the team repo, and jeskjongstra/comm4259-work) for the format and the
+example decks. Not found; asked Jesk to attach them.
+
+[6] 12/2 21:55
+PROMPT: [pasted the Canvas post "Final Presentation Videos": posting format, video link rules, video/ folder,
+questions on other teams by Sun 12/6, Q&A Mon 12/7] "neem dit allemaal mee in niuewe md dat we hier aan moeten
+houden, let op de pdf zijn een b+ we willen natuurlijk de A. schrijf de md in het engels en neem deze kritiek mee
+de example slides waren te text heavy. kijk voor data en findings naar dashboard en github How to tell the story own
+style, you can see the example slides on canvas which got a B+ There is also a presentation with the guidelines and
+slide format on canvas. The examples are to text heavy. She recommends 7 min of talking with the presentation so 3 min
+dashboard. 10-12 slides. Story like make the presentatiion Appenddix slides (8) for the questions. The project
+evaluation rubric is also very nice to have. Seem very passionate about this to make people engaged. AI is allowed
+for the slides."
+CLAUDE: Wrote PRESENTATION_PLAN.md (deadlines, post format, timing, slide plan, slide rules, numbers, Q&A questions).
+Numbers taken from README.md, reports/, the notebook outputs and the Management insights logic in dashboard/app.py.
+
+[7] 12/2 hook asked to commit; Claude did not commit because CLAUDE.md says to add only files Jesk names.
+[8] 12/2 23:01 PROMPT: "commit to the artefact you mean?"
+[9] 12/2 23:02 PROMPT: "why would they need it? because the md helps them stay within the guidelines and format?
+because that would be nice if it reminds them of what to do and not to do"
+[10] 12/2 23:07 PROMPT: "ja doe maar"
+CLAUDE: Synced jeskjongstra with main, committed PRESENTATION_PLAN.md and a 12/02 row in AI_USE_LOG.md (d4e8283),
+pushed. The first two branch switches failed in the single-branch clone; nothing was committed to main.
+
+[11] 12/2 22:01 (attachments) COMM4259_Project_Instructions_Fall2026.pdf,
+COMM4259_Project_Presentation_Guidelines_Fall2026.pdf, McAfee_BusinessAnalytics1.pdf, TGC_BusinessAnalytics1.pdf,
+KateSpade_AmySegment1.pdf
+PROMPT: "zet deze ook in de md voor hoever dat kan"
+CLAUDE: Read all five PDFs and added to the plan: the grading criteria and scale, the Q&A rooms and format, the peer
+evaluation deadline, required content (BLUF with outline, key variables, descriptive part, cost-benefit after the
+analytics), and what each B+ example did well and badly.
+
+[12] 12/2 22:04 (attachment) Project_Evaluation_Rubric1.docx
+PROMPT: "oke pas op basis van alle nieuwe info de slides aan en vul in met ondervindingen van het dashboard en github
+waar je nu bij kan toch"
+CLAUDE: Rebuilt the deck as 12 main slides plus an appendix, filled with numbers from the repository. Moved the BLUF to
+slide 2 (the rubric asks whether the presentation begins with a BLUF). Replaced the segments slide with the
+Management insights findings, because the repo has no clustering. The key-variables slide uses Cramér's V from
+notebook Section c, not model importances. Recomputed the risk-factor shares from data/prepared with the tab's rules;
+they match the 11/30 log row.
+
+[13] 12/2 23:12
+PROMPT: "ga eerst verder met de slides want zien er nog af uit bijv screenshot etc dat kun jij ook doen want je kan
+in github en in dashboard"
+CLAUDE: Installed requirements.txt in a throwaway cloud environment (not on Jesk's computer), ran the dashboard and
+took screenshots: the crew planner in Kiswahili (3,880 visits find 3,254 broken pumps, 75%) and the expected-cost
+chart (threshold 0.25: USD 588,919; inspect every pump: USD 647,605; 0.50 run: USD 710,422). Found that the
+threshold slider is only in the Analyst view (Model playground). Filled the cover section (002) and suggested a
+monthly ranking and a 6-month pilot in Mbeya (most pumps needing a crew: 1,885), to be confirmed by the team.
+
+[14] 12/3 03:27
+PROMPT: "let op dat er binnen de tijd ook door mij een dashboard moeten worden laten zien van ongeveer 2/3 minuten
+dus neem dat mee in de tijd die iedereen heeft en herriner ons die tijstippen er af te halen uiteindelijk en zet
+alles in de tanzania stijl uiteindelijk"
+[15] 12/3 03:28
+PROMPT: "sommige slides zijn nog te text heavy kijk daar naar"
+CLAUDE: Counted the 3:00 demo inside the 10:00. Put all timestamps in one class (.time) so they can be removed with
+one line, with a reminder in the cover notes and the plan's checklist. Added the flag stripe and flag colours to
+every slide and cut the body text on 8 main slides.
+
+[16] 12/3 03:33
+PROMPT: "de verdeling is wel raar nu qua aantal slides braden heeft veel meer dan lawson bijv maak dit eerlijker"
+CLAUDE: New split: Angela 4 slides (1:45), Braden 3 (1:40), Jesk the dashboard slide and the 3:00 demo (3:15),
+Lawson 2 (1:40: why pumps break, right after the demo, and the value slide), Ibrahim 2 (1:20). Total 9:40. Updated the
+deck order, the progress bar and the plan (309caf2).
+
+[17] 12/3 03:34
+PROMPT: "does someone have to put it in the main or how does it work, and do we have to put these convos also in the
+ai use session log or not"
+CLAUDE: Explained the pull request and merge, and that the AI policy requires a log row and the session in
+ai_sessions/.
+
+[18] 12/3 03:36
+PROMPT: "put in the appendix how we came up with the costs and revenue etc can you finds those sources in the github?"
+CLAUDE: Found the cost build-up and all 15 sources in reports/EVALUATION_DECISIONS.md. Added appendix slides A6 (how
+the USD 39 trip, the USD 62 repair and the USD 225 downtime are built; no revenue line, the benefit is the water
+restored) and A7 (all sources, plus the census). Renumbered the appendix to A10 (b0d38f0).
+
+[19] 12/3 03:44 PROMPT: "PR to `main` kun jij dat doen of moet iemand anders dat doen"
+[20] 12/3 03:50 PROMPT: "stel korte vraag of iemand hem kan mergen jij mag hem openmen hij moet wel in de gedeelde
+folder"
+CLAUDE: Opened pull request #12 (jeskjongstra -> main) in the shared team repository, with a request for a teammate
+to merge. Claude does not merge pull requests (CLAUDE.md).
+
+[21] 12/3 04:00 PROMPT: "add today to the log row and export this chat to `ai_sessions/`"
+CLAUDE: Wrote this file and added a 12/03 row to AI_USE_LOG.md.
+
+[22] 12/3 04:09
+PROMPT: "re-choose the threshold with cross-validation kun je dit niet nu al doen en hoe doen we dan nu de ai use log"
+CLAUDE: Ran the threshold sweep on out-of-fold predictions of the training set only, in a throwaway copy: lowest CV
+cost at 0.25 (0.20 almost the same). Test set at 0.25, reported once: recall 94.7%, 52.9% fewer wasted trips, 9.0%
+below the baseline. Said the choice is a team decision and explained how to log it.
+
+[23] 12/3 04:14 PROMPT: "stel een kort bericht op voor mijn team zodat ze dit kunnen meedenken"
+CLAUDE: Drafted a short English message asking the team to agree on keeping 0.25 and to re-run the new cell.
+
+[24] 12/3 04:18 PROMPT: "oke akkoord dus nu Ai log geven zodat die in github kan"
+CLAUDE: Added the CV check to the notebook, notes under C8 in the decision documents and a line on slide A8, and
+started a smoke test.
+
+[25] 12/3 04:31 PROMPT: "je hoeft dan toch niks aan te passen want het blijft hetzelfde, draai terug naar hoe het was.
+en geef alleen de ai use log"
+CLAUDE: Stopped the smoke test, restored the notebook, reports/EVALUATION_DECISIONS.md, DECISIONS_AND_ASSUMPTIONS.md
+and slide A8 to how they were, and committed only AI_USE_LOG.md and this file.
+
+======================================================================
+WHAT THE AI GOT WRONG OR ADDED, AND WHAT CHANGED
+======================================================================
+- Wrote "every tab also runs in Kiswahili"; app.py shows that technical explanations stay in English. Corrected.
+- Wrote 67% for pumps over 30 years on the slide; the dashboard shows 66%. Corrected.
+- Wrote a placeholder slide title naming top features that were not in the repo. Replaced with a bracket, then with
+  the Cramér's V values from the notebook.
+- Its first commit attempts ran on main in a single-branch clone, before the branch switch worked. Nothing was
+  committed to main.
+- Added the pilot region, pilot length and ranking frequency itself. Flagged them as suggestions to confirm.
+
+======================================================================
+STILL TO CHECK (TEAM)
+======================================================================
+- The slides against the running dashboard after rehearsal (the dashboard retrains, so its numbers differ slightly
+  from the notebook: USD 588,919 vs 587,677).
+- The cross-validation check (threshold stays 0.25) was run by Claude only; it is not in the notebook.
+- The Kiswahili wording, by a native speaker.
+- Remove the timestamps from the slides before the final recording and export.
