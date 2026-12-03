@@ -48,10 +48,10 @@ Business question (one sentence): With a limited number of crew visits, which wa
 Video link: <link>
 Length: <mm:ss> (10:00 maximum)
 Who speaks when:
-  0:00-1:30   Angela  - the client, the problem and our bottom line
-  1:30-3:30   Braden  - business objectives, data and the predictive model
-  3:30-7:00   Jesk    - what makes pumps break, and the dashboard walkthrough
-  7:00-8:20   Lawson  - cost-benefit analysis
+  0:00-1:45   Angela  - our bottom line, the client, the problem and the business objectives
+  1:45-3:25   Braden  - the data and the predictive model
+  3:25-6:40   Jesk    - dashboard walkthrough (3:00 demo)
+  6:40-8:20   Lawson  - why pumps break, and the cost-benefit analysis
   8:20-9:40   Ibrahim - recommendations and conclusion
 ```
 
@@ -107,24 +107,24 @@ Our A-level moves:
 The storyline:
 1. **The problem.** Pumps break and nobody knows which ones.
 2. **Our answer.** Rank pumps by risk.
-3. **Why it works.** The model and what drives risk.
-4. **The proof.** The dashboard.
+3. **The proof.** The dashboard.
+4. **Why it works.** What drives risk, and why pumps break.
 5. **The money.** What it is worth.
 6. **What the Ministry should do.**
 
-The progress bar on every slide reads: *Problem · Predictive · Descriptive · Dashboard · Value · Advice*.
+The progress bar on every slide reads: *Problem · Predictive · Dashboard · Descriptive · Value · Advice*.
 
 | # | Speaker | Slide title (states the point) | Main visual | Key number(s) |
 |---|---|---|---|---|
 | 1 | Angela | Cover: *Which water pumps need a repair crew?* | Full-bleed photo, team names | none |
 | 2 | Angela | Almost half of Tanzania's water pumps need a crew, and nobody knows which ones | One big number with a short line | **45%** of the recorded pumps need a crew; the median pump serves **150 people**; inspections are ad hoc |
 | 3 | Angela | BLUF: send crews by predicted risk, and find 95% of broken pumps for less money | Three big numbers, with the outline underneath | **94.75%** found · **53%** fewer wasted trips · **9.3%** lower cost |
-| 4 | Braden | Each objective has an analysis and a result | 3-row table: objective → analytics → result | Find broken pumps → random forest → 94.75% recall · Fewer wasted trips → cost-based threshold → −53% · Know why pumps fail → risk factors → age and payment |
+| 4 | Angela | Each objective has an analysis and a result | 3-row table: objective → analytics → result | Find broken pumps → random forest → 94.75% recall · Fewer wasted trips → cost-based threshold → −53% · Know why pumps fail → risk factors → age and payment |
 | 5 | Braden | 59,400 records, cleaned to 48,504 we can trust | Funnel 59,400 → 48,504 | 34.9% zero construction years; 1,812 fake coordinates; 18.3% of rows dropped |
 | 6 | Braden | Our model meets all five success targets | 5 targets with check marks | Recall 94.75% (> 85%) · F1 0.82 (> 0.75) · −53% wasted trips (≥ 25%) · +7,681 found · USD 587,677 < 647,605 |
 | 7 | Braden | [Top 3 features from the notebook] drive the risk score | Bar chart of the top features | [top 5 importances from the notebook] |
-| 8 | Jesk | Old pumps and communities that never pay break most | 2–3 bars (high vs low group) | Over 30 years: **66%** vs 0–5 years: **28%** · Never pay: **56%** vs pay annually: **25%*** |
-| 9 | Jesk | The dashboard, built for the managers who use it | Title card, then the **3:00 recording** (section 5) | Kiswahili: only **21.7%** of adults are literate in English |
+| 8 | Jesk | The dashboard, built for the managers who use it | Title card, then the **3:00 recording** (section 5) | Kiswahili: only **21.7%** of adults are literate in English |
+| 9 | Lawson | Old pumps and communities that never pay break most | 2–3 bars (high vs low group) | Over 30 years: **66%** vs 0–5 years: **28%** · Never pay: **56%** vs pay annually: **25%*** |
 | 10 | Lawson | Same budget, almost twice the repairs | Two bars at a 40% budget, model vs random; a small note "a missed pump costs 8× a wasted trip" | **16,367 vs 8,686** found · **+7,681** repairs · **34.6 M** person-days of water · cost **−9.3%** |
 | 11 | Ibrahim | Three moves for the Ministry and RUWASA | 3 cards (who, what, how often) | (1) Predictive: dispatch by risk score above 0.25, ranked every [month] · (2) Descriptive: a replacement budget for pumps over 20 years, plus support for water-fee schemes · (3) A [__]-month pilot in [region], then retrain and scale |
 | 12 | Ibrahim | Fewer wasted trips, more villages with water | Back to the opening photo, the 3 BLUF numbers, next steps | Same numbers as slide 3, so the story ends where it began |
@@ -132,6 +132,7 @@ The progress bar on every slide reads: *Problem · Predictive · Descriptive · 
 \* Check against the Management insights tab before you put it on the slide (section 8).
 
 Changes to the current deck scaffold:
+- **Fairer split (12/3):** Angela also presents the business objectives; Lawson presents why pumps break right after Jesk's demo (which ends on the Management insights tab), plus the value slide.
 - **The BLUF is now slide 2 and the problem slide 3**, because the rubric asks: *“Did the presentation begin with a strong BLUF?”* (Built in the deck on 12/2.)
 - The separate **"approach"** slide goes. The journey (merging classes, the threshold) moves into slides 4 and 6 and the appendix, because the guidelines say to show the destination, not the journey.
 - **Drivers** stays: the guidelines ask for the key variables.
@@ -230,7 +231,7 @@ Rated 1–3 per line (3 = exceeds, 2 = meets, 1 = below expectations).
 ## 11. Final checklist before posting
 
 - [ ] **Remove the timestamps** from the name pills and the dashboard slide (keep the names). They all use one class: set `.time { display: none; }` in `deck.css`, or ask Claude
-- [ ] Timing check: Angela 1:30 · Braden 2:00 · Jesk 3:30 (0:30 on slide 8 + the **3:00 dashboard demo, inside the 10:00**) · Lawson 1:20 · Ibrahim 1:20 = 9:40
+- [ ] Timing check: Angela 1:45 (slides 1–4) · Braden 1:40 (5–7) · Jesk 3:15 (slide 8 + the **3:00 dashboard demo, inside the 10:00**) · Lawson 1:40 (9–10) · Ibrahim 1:20 (11–12) = 9:40
 - [ ] 12 main slides + 8 appendix; no slide over about 25 words of body text
 - [ ] Every number matches section 8 (after the threshold fix)
 - [ ] Names on screen at each speaker change; total length under 10:00 (write mm:ss in the post)
