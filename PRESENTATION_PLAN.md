@@ -229,6 +229,8 @@ Rated 1–3 per line (3 = exceeds, 2 = meets, 1 = below expectations).
 
 ## 11. Final checklist before posting
 
+- [ ] **Remove the timestamps** from the name pills and the dashboard slide (keep the names). They all use one class: set `.time { display: none; }` in `deck.css`, or ask Claude
+- [ ] Timing check: Angela 1:30 · Braden 2:00 · Jesk 3:30 (0:30 on slide 8 + the **3:00 dashboard demo, inside the 10:00**) · Lawson 1:20 · Ibrahim 1:20 = 9:40
 - [ ] 12 main slides + 8 appendix; no slide over about 25 words of body text
 - [ ] Every number matches section 8 (after the threshold fix)
 - [ ] Names on screen at each speaker change; total length under 10:00 (write mm:ss in the post)
