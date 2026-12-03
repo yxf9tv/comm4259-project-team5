@@ -152,7 +152,10 @@ Tabs in the manager view: **Overview · Which pumps to visit · Management insig
 
 Rehearse the exact clicks. Write the numbers that appear into the slides so the slides and the app agree.
 
-## 6. Appendix: exactly 8 slides (Q&A only)
+## 6. Appendix: 10 slides (Q&A only)
+
+Updated 12/3: A6 (how we built the costs) and A7 (all sources) were added, so the threshold sweep, verification and Kiswahili slides are now A8–A10. 10 is the maximum the guidelines allow (8–10). Drop A7 if the team wants to stay at Prof. Li's 8–9.
+
 
 | # | Slide | Merges from the current scaffold | Answers the question |
 |---|---|---|---|
