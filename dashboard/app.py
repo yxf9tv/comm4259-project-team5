@@ -771,6 +771,33 @@ def team_model_for(signature, _X_train, _y_train):
     return make_pipeline(TEAM_MODEL, TEAM_PARAMS).fit(_X_train, _y_train)
 
 
+# The notebook's random forest, as its saved test-set probabilities. Retraining here gives slightly different
+# numbers (the app one-hot encodes with get_dummies, the notebook with OneHotEncoder), so when the testing data
+# is exactly the notebook's, the team's model uses the notebook's own predictions and every number matches
+# the notebook and the presentation (USD 587,677 at 0.25, 3,262 found with a 40% budget).
+NOTEBOOK_PREDICTIONS = os.path.join(HERE, "..", "reports", "test_predictions.csv")
+NOTEBOOK_SETTING = "the notebook's model (reports/test_predictions.csv)"
+
+
+class NotebookModel:
+    """Gives the notebook's saved probability of 'needs crew' for each testing pump, in the app's test order."""
+    def __init__(self, proba):
+        self.proba = proba
+
+    def predict_proba(self, X):
+        return np.column_stack([1 - self.proba, self.proba])
+
+
+def notebook_model_for(test_ids):
+    """The notebook's model for these testing pumps, or None when they are not the notebook's test set."""
+    if not os.path.exists(NOTEBOOK_PREDICTIONS):
+        return None
+    saved = read_csv(NOTEBOOK_PREDICTIONS)
+    if "p_needs crew" not in saved.columns or len(saved) != len(test_ids) or set(saved["id"]) != set(test_ids):
+        return None
+    return NotebookModel(saved.set_index("id").loc[list(test_ids), "p_needs crew"].to_numpy())
+
+
 with tab_model:
     st.subheader(tr("How well does each model work?", "Kila modeli inafanya kazi vizuri kiasi gani?"))
     choices_text = "; ".join(f"{step}: {done}" for step, done in log if step != "Target")
@@ -800,6 +827,19 @@ with tab_model:
         X, y, test_size=test_size, random_state=SEED, stratify=y)
     st.caption(f"Training rows: {len(X_train):,}  |  Testing rows: {len(X_test):,}  |  random_state = {SEED}")
 
+    # The team's data, preparation, target and test share: use the notebook's model (see NotebookModel).
+    notebook_model = None
+    if (upload is None and applied == default_choice and target == "status_group"
+            and str(positive) == "needs crew" and test_size == 0.2 and "id" in raw.columns):
+        notebook_model = notebook_model_for(tuple(raw.loc[X_test.index, "id"]))
+
+
+    def team_model():
+        """The team's random forest: the notebook's own predictions when possible, else trained here."""
+        if notebook_model is not None:
+            return notebook_model, f"{TEAM_PARAMS}; {NOTEBOOK_SETTING}"
+        return team_model_for(signature, X_train, y_train), str(TEAM_PARAMS)
+
     # Runs are only comparable on the same data, preparation, and test set: clear them if any of these change.
     signature = (source_name, target, str(positive), str(sorted(applied.items())), test_size)
     if "runs" not in st.session_state:
@@ -822,14 +862,17 @@ with tab_model:
                         "about a minute; the page fills in by itself.",
                         "⏳ Inaandaa alama za hatari kwa kila pampu. Mara ya kwanza baada ya kuwasha upya inachukua "
                         "kama dakika moja; ukurasa utajaa wenyewe."))
-        record_run(team_model_for(signature, X_train, y_train), TEAM_MODEL, str(TEAM_PARAMS), TEAM_THRESHOLD)
+        model, setting_text = team_model()
+        record_run(model, TEAM_MODEL, setting_text, TEAM_THRESHOLD)
         loading.empty()
 
     name = st.selectbox("Model", list(SPECS))
     st.caption("For the team's four models (random forest, gradient boosting, decision tree, logistic "
                "regression), the defaults are the notebook's best settings and the GridSearchCV values are the "
                "notebook's grid. Results are close to the notebook but not identical, because the app one-hot "
-               "encodes with get_dummies, and they change with the scikit-learn version.")
+               "encodes with get_dummies, and they change with the scikit-learn version. The one exception: the "
+               "random forest with the team's settings, on the team's data and preparation with a testing share "
+               "of 0.2, uses the notebook's own predictions, so its numbers match the notebook exactly.")
     _, _, pspec = SPECS[name]
     use_grid = bool(pspec) and st.checkbox("Tune with GridSearchCV", value=False, key=f"grid_{name}")
     if not pspec:
@@ -874,6 +917,10 @@ with tab_model:
                     model = search.best_estimator_
                     setting = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
                     setting_text = f"GridSearchCV best: {setting}"
+                elif notebook_model is not None and name == TEAM_MODEL and params == TEAM_PARAMS:
+                    bar.progress(0.3, text="Step 2 of 3: using the notebook's random forest "
+                                           "(same data, settings and testing pumps)")
+                    model, setting_text = team_model()
                 else:
                     bar.progress(0.3, text=f"Step 2 of 3: training the {name.lower()}")
                     model = make_pipeline(name, params).fit(X_train, y_train)
@@ -1554,8 +1601,8 @@ with tab_overview:
                                     type="primary", key="quick_run"):
         with st.spinner(tr("Training the random forest (this can take a minute)...",
                            "Inafunza modeli (inaweza kuchukua dakika moja)...")):
-            record_run(team_model_for(st.session_state.signature, X_train, y_train), TEAM_MODEL,
-                       str(TEAM_PARAMS), TEAM_THRESHOLD)
+            model, setting_text = team_model()
+            record_run(model, TEAM_MODEL, setting_text, TEAM_THRESHOLD)
         st.rerun()
     if not proba_runs:
         st.caption(tr("This trains the team's random forest on the prepared data and adds it as a run. The "
